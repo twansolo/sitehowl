@@ -17,7 +17,7 @@ Start with one question a site operator needs answered. Explain the observed beh
 
 ## First check
 
-Use Node.js 22 or newer. Follow the [README](README.md) from a clean clone. Run `npm ci` and `npm test`. Try `node cli.mjs https://example.com` and inspect the JSON and exit code. Use only public targets you have permission to check. Network results vary.
+Use Node.js 22 or newer. Follow the [README](README.md) from a clean clone. Run `npm ci` and `npm test`. Try `node cli.mjs check https://example.com --json` and inspect the JSON and exit code. Use only public targets you have permission to check. Network results vary.
 
 A useful first contribution is a deterministic test for a documented edge case or a clarification to the example output. Use fixtures for errors and redirects so tests work offline after installation.
 
@@ -36,3 +36,9 @@ For potential vulnerabilities, avoid public reproduction details. Use GitHub’s
 - [ ] Review dependency notices and package contents with `npm pack --dry-run`. Verify a private reporting channel.
 - [ ] Record version, changes, known limits, upgrade and recovery steps. Verify any published artifact independently before announcing its availability.
 - [ ] Link the release to resolved issues, credit contributors and triage regressions first.
+
+## CLI trail guide
+
+Run `node --test cli.test.mjs` for a quick offline pass. To add a case, inject a fixture through the command runner and assert the text, JSON and exit code. Include missing evidence and an example that works without color. Keep terminal formatting separate from network requests.
+
+Before proposing a release, run `npm run test:package` after `npm ci`. It packs a temporary archive, installs it in an empty directory, checks the executable and imports each public entry point. This can fetch dependencies from npm. It never publishes a package or probes a website. Review `npm pack --dry-run` separately. Keep artwork, test fixtures and secrets out of the archive.
