@@ -64,7 +64,7 @@ Run **Site Watch** on your own Docker host. Explore 30 days of uptime history, i
 DEMO=true docker compose up -d --build --wait
 ```
 
-Open [the local dashboard](http://127.0.0.1:8080/). The sample runs without network probes. [See the dashboard, configure domains and enable alerts](monitor/README.md).
+Open [the local dashboard](http://127.0.0.1:4747/). The sample runs without network probes. [See the dashboard, configure domains and enable alerts](monitor/README.md).
 
 ## CLI field guide
 

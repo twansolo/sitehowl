@@ -18,10 +18,14 @@ jobs:
           docker compose config -q
           WEBHOOK_PATH=/tmp/example docker compose -f compose.yaml -f monitor/notify.yaml config -q
           DEMO=true docker compose up --build --wait --wait-timeout 90
-          curl -fsS http://127.0.0.1:8080/?days=30 > /tmp/dashboard
+          curl -fsS http://127.0.0.1:4747/?days=30 > /tmp/dashboard
           grep -Fq 'Sample data' /tmp/dashboard
           grep -Fq '6 full days left' /tmp/dashboard
           test "$(docker compose exec -T monitor id -u)" != 0
+          test "$(docker compose port monitor 4747)" = "127.0.0.1:4747"
+          PORT=8088 DEMO=true docker compose up --wait --wait-timeout 90
+          test "$(PORT=8088 docker compose port monitor 4747)" = "127.0.0.1:8088"
+          curl -fsS http://127.0.0.1:8088/healthz | grep -q ready
           docker compose down
       - name: Verify volume persistence and pause with one authorized homepage
         if: github.event_name == 'push'
@@ -30,7 +34,7 @@ jobs:
         run: |
           docker compose up --wait --wait-timeout 90
           for attempt in $(seq 1 20); do
-            curl -fsS http://127.0.0.1:8080/ > /tmp/live
+            curl -fsS http://127.0.0.1:4747/ > /tmp/live
             if grep -q 'TLS checked' /tmp/live; then break; fi
             sleep 2
           done
@@ -38,7 +42,7 @@ jobs:
           grep -q 'full days left' /tmp/live
           docker compose down
           PAUSED=true docker compose up --wait --wait-timeout 90
-          curl -fsS http://127.0.0.1:8080/ > /tmp/restored
+          curl -fsS http://127.0.0.1:4747/ > /tmp/restored
           grep -q 'Paused' /tmp/restored
           grep -q 'HTTP 200' /tmp/restored
       - if: always()

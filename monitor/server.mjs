@@ -58,4 +58,4 @@ const server = createServer((req,res) => {
     reply(200,'text/html; charset=utf-8',render({ sites, now, span, options, healthy }))
   } catch { reply(503,'text/plain','History unavailable. Check the monitor storage.') }
 })
-server.listen(8080,process.env.BIND || '127.0.0.1')
+server.listen(4747,process.env.BIND || '127.0.0.1')

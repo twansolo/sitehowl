@@ -12,7 +12,9 @@ From the repository root with Docker Compose v2, run the following command. The 
 DEMO=true docker compose up -d --build --wait
 ```
 
-Open [localhost on port 8080](http://127.0.0.1:8080/). Switch between 24 hours, 7 days and 30 days. Expand Recent checks for times and statuses. Use **Refresh history** to see new observations. Viewing the dashboard never triggers a probe.
+Open [localhost on port 4747](http://127.0.0.1:4747/). Switch between 24 hours, 7 days and 30 days. Expand Recent checks for times and statuses. Use **Refresh history** to see new observations. Viewing the dashboard never triggers a probe.
+
+**Port conflicts and upgrades.** The host and container now default to 4747. Rebuild with `docker compose up -d --build --wait` to replace the earlier 8080 container without deleting history. A previous `PORT` entry in `.env` still overrides the host port. Remove it or set `PORT=4747` to adopt the default. To use a different host port, run `PORT=8088 DEMO=true docker compose up -d --build --wait` and open [port 8088](http://127.0.0.1:8088/). Update any manual container mappings and reverse proxy upstreams.
 
 ## Monitor your sites
 
@@ -21,7 +23,7 @@ Stop the demo with `docker compose down`. Create a local `.env` in the checkout,
 ```dotenv
 SITES=example.com,www.example.com
 INTERVAL_SECONDS=300
-PORT=8080
+PORT=4747
 PAUSED=false
 ```
 
