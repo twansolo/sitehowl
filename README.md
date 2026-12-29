@@ -22,3 +22,5 @@ The result includes the final host, HTTP status, redirect count, whether the fin
 Use public IPv4 domains on default HTTP or HTTPS ports. Bare domains default to HTTPS. Checks issue GET requests with a nine-second deadline. Avoid URLs containing secrets or actions. Results reflect the network running the check. Apply independent traffic limits and egress controls when hosting.
 
 MIT licensed. See LICENSE.
+
+[Contributing and release checklist](CONTRIBUTING.md)
