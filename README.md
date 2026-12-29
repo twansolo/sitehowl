@@ -12,11 +12,25 @@
 
 **Is this site down?** Check what responded from your network, how long the headers took and where a request failed. Run one check locally without a SiteHowl account or API key.
 
-[Quick start](#quick-start) · [CLI field guide](#cli-field-guide) · [AI agents](#sitehowl-plugin-for-ai-agents) · [Contribute](CONTRIBUTING.md) · [Report an issue](https://github.com/twansolo/sitehowl/issues)
+[Quick start](#quick-start) · [CLI field guide](#cli-field-guide) · [GitHub Action](action/README.md) · [AI agents](#sitehowl-plugin-for-ai-agents) · [Contribute](CONTRIBUTING.md) · [Report an issue](https://github.com/twansolo/sitehowl/issues)
 
 ## Quick start
 
-Use Node.js 22 or later. Build and try the npm package from this checkout.
+Use Node.js 22 or later. Run [SiteHowl from npm](https://www.npmjs.com/package/sitehowl) without a global install.
+
+```sh
+npx sitehowl@0.2.0 example.com
+npx sitehowl@0.2.0 health example.com
+npx sitehowl@0.2.0 dns example.com MX
+npx sitehowl@0.2.0 ssl example.com
+npx sitehowl@0.2.0 check example.com --json
+```
+
+For a project, install with `npm install --save-dev --save-exact sitehowl@0.2.0` and commit the lockfile.
+
+<details>
+<summary>Build and test from source</summary>
+
 
 ```sh
 git clone https://github.com/twansolo/sitehowl.git
@@ -27,15 +41,7 @@ npm pack
 npm exec --package=./sitehowl-0.2.0.tgz --yes -- sitehowl --help
 ```
 
-From the same directory, npm can run the local binary directly. These examples need no registry release of SiteHowl.
-
-```sh
-npx --offline sitehowl example.com
-npx --offline sitehowl health example.com
-npx --offline sitehowl dns example.com MX
-npx --offline sitehowl ssl example.com
-npx --offline sitehowl check example.com --json
-```
+</details>
 
 Here is an illustrative terminal result for a server error.
 
@@ -151,7 +157,7 @@ These are fixtures. Use UTC epoch milliseconds for at, elapsed milliseconds thro
 
 ## Domain checks from source
 
-The source export `sitehowl/domain` adds a one-host diagnostic for Node 22+. Use the checkout or local tarball for this interface.
+The source export `sitehowl/domain` adds a one-host diagnostic for Node 22+. Available in the npm package and source checkout.
 
 ```js
 import {inspectDomain} from './domain.mjs'
