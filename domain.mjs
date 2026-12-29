@@ -158,3 +158,18 @@ export function dnsAgreement(samples){
   if(new Set(keys).size!==1)return 'different'
   return samples[0].outcome==='answer'?'match':'absent'
 }
+
+export function healthPoints(http,tls,dns){
+  const hasAddress=dns.some(s=>['A','AAAA'].includes(s.kind)&&s.records.length)
+  const knownAddress=hasAddress||dns.filter(s=>['A','AAAA'].includes(s.kind)&&['no_data','not_found'].includes(s.outcome)).length===2
+  const verified=tls.outcome==='verified'
+  const rejected=['expired','not_yet_valid','untrusted','hostname_mismatch'].includes(tls.outcome)
+  const parts=[
+    ['Homepage',35,http&&![401,403,429].includes(http.status)?(http.status>=200&&http.status<300?35:0):null],
+    ['Certificate',25,verified?(tls.daysRemaining>=14?25:15):rejected?0:null],
+    ['DNS address',15,knownAddress?(hasAddress?15:0):null],
+    ['HTTPS route',15,http?(http.https?(http.redirects<=1?15:8):0):null],
+    ['Header presence',10,http?.fields?.length===5?http.fields.filter(Boolean).length*2:null]
+  ]
+  return {parts,score:parts.some(p=>p[2]===null)?null:parts.reduce((n,p)=>n+p[2],0)}
+}
