@@ -4,7 +4,7 @@
   "license": "MIT",
   "exports": { ".": "./check.mjs", "./domain": "./domain.mjs", "./regions": "./regions.mjs", "./diagnostic": "./diagnose.mjs", "./schema.json": "./diagnostic.schema.json" },
   "bin": { "sitehowl": "./cli.mjs" },
-  "scripts": { "test": "node --test domain.test.mjs regions.test.mjs diagnostic.test.mjs check.test.mjs plugins/sitehowl/howl.test.mjs" },
+  "scripts": { "test": "node --test health.test.mjs domain.test.mjs regions.test.mjs diagnostic.test.mjs check.test.mjs plugins/sitehowl/howl.test.mjs" },
   "engines": { "node": ">=22" },
   "dependencies": { "ipaddr.js": "^2.5.0" }
 }
