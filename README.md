@@ -84,3 +84,20 @@ The diagnostic CLI exits 0 for a final 2xx, 1 for other observations or failures
 Example interpretation for a 503: “One probe received HTTP 503. Check an independent network before drawing a wider conclusion.” A target 403 proves an HTTP responder answered. A DNS or TLS error does not settle whether the service is down. currentVerdict abstains on missing, stale or conflicting evidence. It never promotes observations to a global verdict.
 
 The plugin runs one check at a time. No regional comparison, history or browser speed test. [Report issues](https://github.com/twansolo/sitehowl/issues) with sensitive details removed.
+
+### Compare trusted regional evidence
+
+The optional `sitehowl/regions` export is offline. It never contacts a probe. Pass samples for the same normalized origin from trusted operators. Assign the same network name to probes sharing a failure domain. Never derive independent networks from city names or accept network labels from callers.
+
+~~~js
+import { compareRegions } from 'sitehowl/regions'
+const origin = 'https://example.com'
+const at = Date.now()
+const samples = ['west','east','south'].map((region,i) => ({
+  region, network:'provider1', origin, at, status:i===1?503:200, ms:120,
+  controlPassed:i===1?true:null
+}))
+console.log(compareRegions(origin,samples,at).verdict) // regional_difference
+~~~
+
+These are fixtures. Use UTC epoch milliseconds for at, elapsed milliseconds through headers for ms, and stage instead of status for transport failures. A separate recent successful control on the same probe is required for 5xx, DNS, TLS, connection or timeout failures to count. Mixed responses indicate a regional difference without proving its cause. Three or more fresh usable regions must agree for an all-clear or broad failure. A widespread outage additionally requires two independent networks. Treat blocked, throttled, missing and stale checks as unknown. Only compare equivalent public homepages. Never interpret an expired report as current. Existing CLI behavior is unchanged.
