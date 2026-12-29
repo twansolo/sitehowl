@@ -12,7 +12,7 @@
 
 **Is this site down?** Check what responded from your network, how long the headers took and where a request failed. Run one check locally without a SiteHowl account or API key.
 
-[Quick start](#quick-start) · [CLI field guide](#cli-field-guide) · [GitHub Action](action/README.md) · [AI agents](#sitehowl-plugin-for-ai-agents) · [Contribute](CONTRIBUTING.md) · [Report an issue](https://github.com/twansolo/sitehowl/issues)
+[Quick start](#quick-start) · [Self-hosting](#self-host-with-docker) · [CLI field guide](#cli-field-guide) · [GitHub Action](action/README.md) · [AI agents](#sitehowl-plugin-for-ai-agents) · [Contribute](CONTRIBUTING.md) · [Report an issue](https://github.com/twansolo/sitehowl/issues)
 
 ## Quick start
 
@@ -55,6 +55,16 @@ Checked 2026-12-29T12:00:00.000Z
 ```
 
 One probe received HTTP 503. That confirms an HTTP responder answered from this location. A global outage remains unconfirmed.
+
+## Self-host with Docker
+
+Run **Site Watch** on your own Docker host. Explore 30 days of uptime history, inspect response times and get certificate expiry warnings. Start with an offline demo in a source checkout.
+
+```sh
+DEMO=true docker compose up -d --build --wait
+```
+
+Open [the local dashboard](http://127.0.0.1:4747/). The sample runs without network probes. [See the dashboard, configure domains and enable alerts](monitor/README.md).
 
 ## CLI field guide
 

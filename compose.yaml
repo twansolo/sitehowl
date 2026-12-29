@@ -1,0 +1,18 @@
+services:
+  monitor:
+    build: .
+    restart: unless-stopped
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    ports:
+      - "127.0.0.1:${PORT:-4747}:4747"
+    volumes:
+      - history:/data
+    environment:
+      SITES: "${SITES:-}"
+      DEMO: "${DEMO:-false}"
+      PAUSED: "${PAUSED:-false}"
+      INTERVAL_SECONDS: "${INTERVAL_SECONDS:-300}"
+volumes:
+  history:
