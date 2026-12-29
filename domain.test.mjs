@@ -59,3 +59,33 @@ test('DNS gaps, trust failures and connection errors stay distinct',async()=>{
     assert.equal(r.daysRemaining,undefined)
   }
 })
+
+import {dnsSnapshot,dnsAgreement} from './domain.mjs'
+test('DNS snapshots bind the question and keep TTLs, owners, and bounded public data',async()=>{
+ const packet={TC:false,Status:0,Question:[{name:'example.com.',type:1}],Answer:[
+  {type:5,name,value:'alias'},{type:1,name,data:'127.0.0.1',TTL:44},
+  {type:1,name:'alias.example.com.',data:'1.1.1.1',TTL:0}]}
+ const read=overrides=>dnsSnapshot(name,'A',{query:async()=>({...packet,...overrides})})
+ const sample=await read({})
+ assert.deepEqual(sample.records,[{owner:'alias.example.com',value:'1.1.1.1',ttl:0}])
+ assert.equal(sample.omitted,1)
+ for(const [change,expected] of [[{Status:3},'not_found'],[{Answer:[]},'no_data'],[{TC:true},'inconclusive'],[{Status:2},'inconclusive'],[{Question:[]},'inconclusive']])
+  assert.equal((await read(change)).outcome,expected)
+ await assert.rejects(dnsSnapshot(name,'ANY'))
+ for(const [kind,type] of [['AAAA',28],['TXT',16],['MX',15],['CNAME',5],['NS',2]]){
+  const query=async()=>({...packet,Question:[{name,type}],Answer:[{name,type,TTL:300,data:kind==='AAAA'?'2606:4700:4700::1111':'value'}]})
+  assert.equal((await dnsSnapshot(name,kind,{query})).records[0].ttl,300)
+ }
+})
+test('regional comparisons separate missing, partial and differing data from matching answers',()=>{
+ const samples=['a','b','c'].map((region,ttl)=>({region,host:name,kind:'A',outcome:'answer',
+  records:['1.1.1.1','8.8.8.8'].map(value=>({owner:name,value,ttl}))}))
+ samples[1].records.reverse()
+ assert.equal(dnsAgreement(samples),'match')
+ samples[0].records.pop()
+ assert.equal(dnsAgreement(samples),'different')
+ assert.equal(dnsAgreement(samples.slice(1)),'incomplete')
+ samples[0].outcome='timeout'
+ assert.equal(dnsAgreement(samples),'incomplete')
+ assert.equal(dnsAgreement(samples.map(s=>({...s,outcome:'no_data',records:[]}))),'absent')
+})
