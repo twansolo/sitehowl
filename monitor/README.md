@@ -4,6 +4,8 @@ Check your public homepages from one Docker host. Keep 30 days of response histo
 
 ![Site Watch sample dashboard showing a certificate renewal warning and hourly checks](preview.png)
 
+[Use the prebuilt Linux amd64 or arm64 image, Portainer stack or Unraid template](community/README.md). The following instructions cover building from source.
+
 ## Try the offline demo
 
 From the repository root with Docker Compose v2, run the following command. The build downloads Node and npm dependencies. Once running, the demo uses synthetic observations in memory and sends no probes or alerts.

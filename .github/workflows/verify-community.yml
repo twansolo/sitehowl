@@ -1,0 +1,29 @@
+name: Verify public Site Watch pulls
+on:
+  push:
+    branches: [feat/community-distribution]
+    paths: ['.github/workflows/verify-community.yml']
+permissions:
+  contents: read
+jobs:
+  anonymous:
+    strategy:
+      matrix:
+        include:
+          - {runner: ubuntu-24.04, arch: amd64}
+          - {runner: ubuntu-24.04-arm, arch: arm64}
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 6
+    steps:
+      - uses: actions/checkout@08c6903cd8c0fde910a37f88322edcfb5dd907a8
+        with:
+          persist-credentials: false
+      - name: Clean pull and run the registry version
+        run: |
+          export DOCKER_CONFIG="$(mktemp -d)"
+          image=ghcr.io/twansolo/sitehowl-monitor
+          docker pull "$image:0.1.0"
+          docker pull "$image:latest"
+          test "$(docker image inspect -f '{{.Id}}' "$image:0.1.0")" = "$(docker image inspect -f '{{.Id}}' "$image:latest")"
+          test "$(docker image inspect -f '{{index .Config.Labels "org.opencontainers.image.revision"}}' "$image:0.1.0")" = "06468dfa90f5481e7cdec4556e14e2597e3bac04"
+          sh monitor/community/test-image.sh "$image:0.1.0" "${{ matrix.arch }}"
