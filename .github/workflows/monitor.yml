@@ -16,6 +16,7 @@ jobs:
       - name: Build and check the offline sample dashboard
         run: |
           docker compose config -q
+          WEBHOOK_PATH=/tmp/example docker compose -f compose.yaml -f monitor/notify.yaml config -q
           DEMO=true docker compose up --build --wait --wait-timeout 90
           curl -fsS http://127.0.0.1:8080/?days=30 > /tmp/dashboard
           grep -Fq 'Sample data' /tmp/dashboard

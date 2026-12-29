@@ -36,7 +36,11 @@ export function openStore(path) {
   const insert = db.prepare('INSERT OR REPLACE INTO samples VALUES(?,?,?,?,?)')
   const latest = db.prepare('SELECT * FROM samples WHERE host=? ORDER BY at DESC LIMIT 1')
   const cert = db.prepare('SELECT * FROM certs WHERE host=?')
-  const history = db.prepare('SELECT * FROM samples WHERE host=? AND at BETWEEN ? AND ? ORDER BY at')
+  const history = db.prepare('SELECT * FROM samples WHERE host=? AND at BETWEEN ? AND ? ORDER BY at DESC LIMIT 20')
+  // Aggregate inside SQLite so long windows never load every observation into the server.
+  const grouped = db.prepare(`SELECT min(at) AS at, status, count(*) AS total FROM samples
+    WHERE host=? AND at BETWEEN ? AND ?
+    GROUP BY CAST((at-?) / ? AS INTEGER),status`)
   const saveCert = db.prepare(`INSERT INTO certs(host,at,outcome,expires) VALUES(?,?,?,?)
     ON CONFLICT(host) DO UPDATE SET at=excluded.at,outcome=excluded.outcome,expires=excluded.expires`)
   return {
@@ -46,7 +50,8 @@ export function openStore(path) {
     cert: host => cert.get(host),
     saveCert: (host, at, outcome, expires) => saveCert.run(host, at, outcome, expires),
     notified: (host, key) => db.prepare('UPDATE certs SET notified=? WHERE host=?').run(key,host),
-    history: (host, from, until) => history.all(host,from,until),
+    history: (host, from, until) => history.all(host,from,until).reverse(),
+    summary: (host,now,span) => stats(grouped.all(host,now-span,now,now-span,span===day ? hour : day),now,span),
     clean(hosts, now) {
       const set = hosts.map(() => '?').join(',')
       db.prepare('DELETE FROM samples WHERE at < ? OR host NOT IN (' + set + ')').run(now-30*day,...hosts)
@@ -64,13 +69,13 @@ export function stats(rows, now, span) {
   const bins = Array.from({ length: span === day ? 24 : span/day }, () => ({ ok:0, error:0, unknown:0 }))
   const start = now-span
   let ok=0, error=0, unknown=0
-  for (const {at,status} of rows) {
+  for (const {at,status,total=1} of rows) {
     if (at < start || at > now) continue
     const kind = classify(status)
-    bins[Math.min(bins.length-1, Math.floor((at-start)*bins.length/span))][kind]++
-    if (kind === 'ok') ok++
-    else if (kind === 'error') error++
-    else unknown++
+    bins[Math.min(bins.length-1, Math.floor((at-start)*bins.length/span))][kind]+=total
+    if (kind === 'ok') ok+=total
+    else if (kind === 'error') error+=total
+    else unknown+=total
   }
   return { bins, ok, error, unknown, rate: ok+error ? (100*ok/(ok+error)).toFixed(2)+'%' : '—' }
 }
@@ -93,7 +98,7 @@ export function seed(db, now) {
     db.saveCert(host,now,'verified',now+[83,6,54][i]*day)
     for (let n=719; n>=0; n--) {
       const status = i===2 && n%35===0 ? 503 : i===1 && n%47===2 ? null : 200
-      db.sample(host,now-n*hour,status,status ? 80+i*47+n%61 : null,status ? null : 'timeout')
+      db.sample(host,now-n*hour-1000,status,status ? 80+i*47+n%61 : null,status ? null : 'timeout')
     }
   }
 }

@@ -4,7 +4,7 @@ import { mkdtempSync, rmSync } from 'node:fs'
 import { join } from 'node:path'
 import { tmpdir } from 'node:os'
 import { config, openStore, certificate, stats, seed, day, hour } from './store.mjs'
-import { sweep } from './worker.mjs'
+import { sweep, notify } from './worker.mjs'
 import { render } from './view.mjs'
 
 const host = 'example.com'
@@ -96,7 +96,10 @@ test('demo is labeled and does not load third-party resources',()=>{
   const db=openStore(':memory:')
   seed(db,start)
   const opts=config({DEMO:'true'})
-  const sites=opts.hosts.map(host=>({host,last:db.latest(host),tls:db.cert(host),rows:db.history(host,start-day,start)}))
+  const sites=opts.hosts.map(host=>({host,summary:db.summary(host,start,day),last:db.latest(host),tls:db.cert(host),rows:db.history(host,start-day,start)}))
+  assert.equal(sites[0].summary.ok,24)
+  assert.equal(sites[0].rows.length,20)
+  assert.equal(db.summary(opts.hosts[0],start,30*day).ok,720)
   const page=render({sites,now:start,span:day,options:opts,healthy:true})
   assert.match(page,/Sample data/)
   assert.match(page,/6 full days left/)
@@ -105,4 +108,19 @@ test('demo is labeled and does not load third-party resources',()=>{
   assert.equal(page.match(/Coming soon/g).length,2)
   assert.doesNotMatch(page,/src="https|<script/)
   db.close()
+})
+
+test('webhook posts only the event and rejects non-success responses without following redirects', async t=>{
+  const endpoint='https://example.com/secret'
+  const event={version:1,host,event:'certificate_alert',finding:'7 full days left'}
+  const receiver=t.mock.method(globalThis,'fetch',async()=>new Response('',{status:302}))
+  await assert.rejects(notify(endpoint,event),/rejected/)
+  assert.equal(receiver.mock.callCount(),1)
+  const [dest,init]=receiver.mock.calls[0].arguments
+  assert.equal(dest,endpoint)
+  assert.equal(init.redirect,'error')
+  assert.equal(init.method,'POST')
+  assert.deepEqual(JSON.parse(init.body),event)
+  receiver.mock.mockImplementation(async()=>new Response(null,{status:204}))
+  await notify(endpoint,event)
 })

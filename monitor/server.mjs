@@ -53,7 +53,7 @@ const server = createServer((req,res) => {
     const now = options.demo ? start : Date.now()
     const span = Number(match[1] || 1)*day
     const sites = options.hosts.map(host => ({
-      host, last:db.latest(host), tls:db.cert(host), rows:db.history(host,now-span,now)
+      host, summary:db.summary(host,now,span), last:db.latest(host), tls:db.cert(host), rows:db.history(host,now-span,now)
     }))
     reply(200,'text/html; charset=utf-8',render({ sites, now, span, options, healthy }))
   } catch { reply(503,'text/plain','History unavailable. Check the monitor storage.') }

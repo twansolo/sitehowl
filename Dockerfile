@@ -11,6 +11,6 @@ COPY monitor/*.mjs monitor/style.css ./monitor/
 ENV DATA_DIR=/data BIND=0.0.0.0
 USER node
 EXPOSE 8080
-HEALTHCHECK --interval=30s --timeout=5s --start-period=5s --retries=3 \
+HEALTHCHECK --interval=10s --timeout=5s --start-period=5s --retries=3 \
  CMD ["node","-e","fetch('http://127.0.0.1:8080/healthz').then(r=>process.exit(r.ok?0:1))"]
 CMD ["node","monitor/server.mjs"]

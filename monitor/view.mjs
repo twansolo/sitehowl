@@ -1,4 +1,4 @@
-import { certificate, stats, day, classify } from './store.mjs'
+import { certificate, day, classify } from './store.mjs'
 
 const escape = value => String(value).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;')
 const stamp = ms => new Date(ms).toISOString().replace('T',' ').slice(0,19)+' UTC'
@@ -28,8 +28,8 @@ function finding(row) {
   return label+' · HTTP '+row.status
 }
 
-function card({ host, last, tls, rows }, now, span, options) {
-  const { bins, ok, error, unknown, rate } = stats(rows,now,span)
+function card({ host, last, tls, rows, summary }, now, span, options) {
+  const { bins, ok, error, unknown, rate } = summary
   const cert = certificate(tls,now)
   const overdue = last && (last.at > now || now-last.at > options.interval*2)
   const kind = classify(last?.status)
