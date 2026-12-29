@@ -121,3 +121,9 @@ Invalid input throws. Other failures include a dns or tls stage and an outcome s
 Use `await dnsSnapshot('example.com','MX')` from domain.mjs for a single type with remaining TTL in seconds. The default transport sends only the public hostname, record type and zero client subnet to Google Public DNS over HTTPS. Supply a compatible JSON query function for another resolver. Responses are capped at 64 KiB and five seconds. Each version 1 record has owner, value and ttl. An alias may lead to another owner. Query each of the six supported types separately for a summary of one name. This cannot list a zone.
 
 Pass three fresh snapshots for the same name and type from distinct regions to `dnsAgreement(samples)`. Results are match, different, absent or incomplete. Order and TTL differences are ignored. Routing, cache age and shared resolver infrastructure limit conclusions. Agreement cannot establish worldwide propagation. Existing inspectDomain and CLI output are unchanged.
+
+### Homepage health from source
+
+Use `await homepage('example.com')` from check.mjs for a homepage-only HTTP observation with a sanitized chain and five final header presence flags in order (HSTS, CSP, X-Content-Type-Options, Referrer-Policy, Permissions-Policy). Raw values and paths are excluded. Existing check and CLI output stay unchanged.
+
+Pass that observation (or null), an inspectDomain TLS result and A and AAAA dnsSnapshot results to `healthPoints(http,tls,dns)` in domain.mjs. This heuristic awards 35 for a 2xx final response, 25 for a verified certificate with 14 full days remaining (15 if shorter), 15 for a public address, 15 for final HTTPS within one redirect (8 for longer HTTPS routes) and two per observed header. Missing required evidence or 401/403/429 yields a null score. Header presence alone cannot establish policy quality. This snapshot cannot establish global availability or site security.

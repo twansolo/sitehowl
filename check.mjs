@@ -34,7 +34,8 @@ async function probe(url, signal) {
       lookup: (_, opts, done) => done(null, address, 4),
       headers: { 'User-Agent': 'SiteHowl/0.1 (website availability check)' }
     }, res => {
-      resolve({status: res.statusCode, location: res.headers.location})
+      resolve({status: res.statusCode, location: res.headers.location,
+        fields:['strict-transport-security','content-security-policy','x-content-type-options','referrer-policy','permissions-policy'].map(k=>Boolean(res.headers[k]))})
       res.destroy()
     })
     req.once('error', reject)
@@ -58,4 +59,17 @@ export async function check(input, request = probe) {
     url = target(location, url)
   }
   throw Error('redirect')
+}
+
+// Observe the existing pinned request without exposing header values or redirect paths.
+export async function homepage(input,request=probe){
+  const chain=[]
+  let fields
+  const final=await check(target(input).origin,async(url,signal)=>{
+    const row=await request(url,signal)
+    chain.push({host:url.hostname,https:url.protocol==='https:',status:row.status})
+    fields=row.fields
+    return row
+  })
+  return {...final,chain,fields}
 }

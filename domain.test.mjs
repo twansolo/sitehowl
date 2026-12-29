@@ -89,3 +89,31 @@ test('regional comparisons separate missing, partial and differing data from mat
  assert.equal(dnsAgreement(samples),'incomplete')
  assert.equal(dnsAgreement(samples.map(s=>({...s,outcome:'no_data',records:[]}))),'absent')
 })
+
+import {healthPoints} from './domain.mjs'
+import {homepage} from './check.mjs'
+test('homepage strips submitted paths, redirect details and raw headers from evidence',async()=>{
+ const fields=[true,true,true,false,true]
+ const result=await homepage('https://example.com/private?secret',async url=>{
+  if(url.hostname==='example.com'){
+   assert.equal(url.pathname,'/')
+   assert.equal(url.search,'')
+   return {status:301,location:'https://www.example.com/private?secret'}
+  }
+  return {status:200,fields,cookie:'secret'}
+ })
+ assert.equal(result.chain.length,2)
+ assert.deepEqual(result.fields,fields)
+ assert.doesNotMatch(JSON.stringify(result),/secret|private/)
+})
+test('health score ignores optional tests and abstains on incomplete evidence or access limits',()=>{
+ const tls={outcome:'verified',daysRemaining:30},dns=[{kind:'A',records:[{}]}]
+ const http={status:200,redirects:0,https:true,fields:Array(5).fill(true)}
+ assert.equal(healthPoints(http,tls,dns).score,100)
+ assert.equal(healthPoints({...http,status:503},tls,dns).score,65)
+ assert.equal(healthPoints(http,{...tls,daysRemaining:2},dns).score,90)
+ assert.equal(healthPoints({...http,redirects:2},tls,dns).score,93)
+ for(const row of [null,{...http,status:403},{...http,status:429}])assert.equal(healthPoints(row,tls,dns).score,null)
+ assert.equal(healthPoints(http,tls,[]).score,null)
+ assert.equal(healthPoints(http,{outcome:'timeout'},dns).score,null)
+})
