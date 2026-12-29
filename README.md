@@ -26,3 +26,28 @@ Use public IPv4 domains on default HTTP or HTTPS ports. Bare domains default to 
 MIT licensed. See LICENSE.
 
 [Contributing and release checklist](CONTRIBUTING.md)
+
+## SiteHowl plugin for AI agents
+
+SiteHowl publishes the [plugin source](plugins/sitehowl) for clients supporting local MCP servers. It requires Node.js 22+ on your PATH. This GitHub distribution is independent of the ChatGPT directory.
+
+Install with a Codex CLI that supports plugin marketplaces.
+
+~~~sh
+codex plugin marketplace add twansolo/sitehowl
+codex plugin add sitehowl@sitehowl-tools
+~~~
+
+Start a new session and ask “Is sitehowl.com responding right now?” For other stdio clients, run Node with the absolute path to plugins/sitehowl/server.mjs. To remove the plugin, run `codex plugin remove sitehowl@sitehowl-tools`.
+
+### What the plugin sends
+
+Use only public homepages you have permission to check. The plugin sends the normalized origin to https://www.sitehowl.com/api/check. SiteHowl performs a GET and can follow up to five redirects. The service can see request metadata such as your IP address. Target sites see the SiteHowl probe. The plugin does not save check history or send the chat transcript. Avoid sensitive domains. Paths beyond /, credentials, ports, queries and fragments are unsupported.
+
+The check_website tool accepts one domain string, defaulting to HTTPS. Six requests per rolling minute per process are allowed locally. Server limits also apply. Wait one minute after throttling. No automated retries or recurring checks.
+
+### Reading an observation
+
+Version 0.1.0 returns JSON text with origin, checkedAt (UTC result time), source, finalHost, httpStatus, successful (final 2xx), redirects, finalHttps and timeToHeadersMs (milliseconds including redirects, excluding rendering). A 403 means a responder denied access. A 503 describes that request. Neither establishes global downtime. An inconclusive tool error provides result and reason. The probe region is unknown. Recheck stale results and seek independent corroboration before reporting a widespread outage.
+
+The standalone CLI, exit codes and JavaScript API are unchanged. This initial plugin release supports one live observation at a time. It has no regional comparison, history or page-speed test. [Report issues](https://github.com/twansolo/sitehowl/issues) with sensitive details removed.
