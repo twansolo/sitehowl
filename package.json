@@ -14,7 +14,7 @@
     "sitehowl": "./cli.mjs"
   },
   "scripts": {
-    "test": "node --test cli.test.mjs health.test.mjs domain.test.mjs regions.test.mjs diagnostic.test.mjs check.test.mjs plugins/sitehowl/howl.test.mjs",
+    "test": "node --test action/report.test.mjs cli.test.mjs health.test.mjs domain.test.mjs regions.test.mjs diagnostic.test.mjs check.test.mjs plugins/sitehowl/howl.test.mjs",
     "test:package": "node package-smoke.mjs"
   },
   "engines": {

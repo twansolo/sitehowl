@@ -1,0 +1,25 @@
+name: SiteHowl deployment check
+description: Check one public deployment from this runner and report the final HTTP response.
+author: SiteHowl
+branding:
+  icon: activity
+  color: orange
+inputs:
+  url:
+    description: Public HTTP or HTTPS URL without credentials, query or fragment.
+    required: true
+  fail-on-error:
+    description: Fail the step unless the final status is 2xx. Set false for observation only.
+    default: 'true'
+outputs:
+  verdict:
+    description: Single-probe verdict, including inconclusive for transport failures.
+  status:
+    description: Final HTTP status, empty without a response.
+  time-to-headers-ms:
+    description: Milliseconds through final headers, empty without a response.
+  diagnostic:
+    description: SiteHowl diagnostic JSON with sanitized origin and UTC timestamps.
+runs:
+  using: node24
+  main: action/dist/index.cjs
