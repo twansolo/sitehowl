@@ -115,3 +115,9 @@ const certificate = await inspectDomain('example.com', 'TLS')
 Use only authorized public domains. Each call selects one of A, AAAA, CNAME, MX, NS, TXT or TLS. Version 1 returns host, kind, observedAt (UTC), elapsedMs, region (unknown unless supplied), single_location scope and outcome. DNS answers include up to 24 records and an omitted count. Resolver caches can differ. TLS checks one public IPv4 address on port 443 with the hostname and Node trust store. Verified results include issuer, chain subject names, negotiated protocol, validFrom, validTo and whole daysRemaining. No HTTP request or revocation lookup is made.
 
 Invalid input throws. Other failures include a dns or tls stage and an outcome such as no_data, not_found, no_public_ipv4, expired, not_yet_valid, untrusted, hostname_mismatch, timeout or inconclusive. Check the affected configuration and retry after changes. An absent record or failed handshake alone cannot determine website availability.
+
+### DNS snapshots from source
+
+Use `await dnsSnapshot('example.com','MX')` from domain.mjs for a single type with remaining TTL in seconds. The default transport sends only the public hostname, record type and zero client subnet to Google Public DNS over HTTPS. Supply a compatible JSON query function for another resolver. Responses are capped at 64 KiB and five seconds. Each version 1 record has owner, value and ttl. An alias may lead to another owner. Query each of the six supported types separately for a summary of one name. This cannot list a zone.
+
+Pass three fresh snapshots for the same name and type from distinct regions to `dnsAgreement(samples)`. Results are match, different, absent or incomplete. Order and TTL differences are ignored. Routing, cache age and shared resolver infrastructure limit conclusions. Agreement cannot establish worldwide propagation. Existing inspectDomain and CLI output are unchanged.

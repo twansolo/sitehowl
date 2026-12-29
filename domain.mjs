@@ -90,3 +90,71 @@ export async function inspectDomain(input,kind,{resolver=new Resolver({timeout:2
     abort.removeEventListener('abort',cancel)
   }
 }
+
+// Cache lifetimes for every supported type, including zero. No target URL fetch.
+const codes={A:1,AAAA:28,CNAME:5,MX:15,NS:2,TXT:16}
+const normalize=name=>name.toLowerCase().replace(/\.$/,'')
+async function publicAnswer(host,kind,signal){
+  const {get}=await import('node:https')
+  return new Promise((resolve,reject)=>{
+    const url='https://dns.google/resolve?name='+encodeURIComponent(host)+'&type='+kind+'&edns_client_subnet=0.0.0.0/0'
+    get(url,{signal},async res=>{
+      try{
+        if(res.statusCode!==200)throw Error()
+        const parts=[]
+        let size=0
+        for await(const chunk of res){
+          size+=chunk.length
+          if(size>65536)throw Error()
+          parts.push(chunk)
+        }
+        resolve(JSON.parse(Buffer.concat(parts).toString()))
+      }catch(e){res.destroy();reject(e)}
+    }).on('error',reject)
+  })
+}
+
+export async function dnsSnapshot(input,kind,{query=publicAnswer,signal,region='unknown'}={}){
+  const host=domainName(input)
+  if(!recordTypes.includes(kind))throw Error('invalid')
+  const start=performance.now()
+  const timeout=AbortSignal.timeout(5000)
+  const stop=signal?AbortSignal.any([signal,timeout]):timeout
+  const result=(outcome,records=[],omitted=0)=>({version:1,host,kind,region,outcome,records,omitted,
+    observedAt:new Date().toISOString(),elapsedMs:Math.round(performance.now()-start)})
+  try{
+    stop.throwIfAborted()
+    const answer=await query(host,kind,stop)
+    stop.throwIfAborted()
+    const question=answer.Question[0]
+    if(answer.TC!==false||question.type!==codes[kind]||normalize(question.name)!==host)throw Error()
+    if(answer.Status===3)return result('not_found')
+    if(answer.Status!==0)throw Error()
+    const rows=(answer.Answer??[]).filter(r=>r.type===codes[kind])
+    if(!rows.length)return result('no_data')
+    const records=[]
+    let omitted=0
+    for(const {data,TTL,name} of rows){
+      if(!Number.isSafeInteger(TTL)||TTL<0||typeof data!=='string'||name.length>254)throw Error()
+      if(records.length>=24||data.length>1024||kind==='A'&&!publicIPv4(data)||
+        kind==='AAAA'&&(!data.includes(':')||ipaddr.parse(data).range()!=='unicast')){
+        omitted++
+        continue
+      }
+      records.push({owner:clean(normalize(name)),value:clean(data),ttl:TTL})
+    }
+    return result('answer',records,omitted)
+  }catch{return result(stop.aborted?'timeout':'inconclusive')}
+}
+
+// Compare equivalent observations only. TTL differences and answer order are immaterial.
+export function dnsAgreement(samples){
+  if(samples.length!==3||new Set(samples.map(s=>s.region)).size!==3||
+    samples.some(s=>s.host!==samples[0].host||s.kind!==samples[0].kind||s.omitted||
+      !['answer','no_data','not_found'].includes(s.outcome)||
+      s.outcome==='answer'&&!s.records?.length))return 'incomplete'
+  const keys=samples.map(s=>JSON.stringify([s.outcome,s.records.map(r=>
+    JSON.stringify([r.owner,s.kind==='TXT'?r.value:r.value.toLowerCase()])).sort()]))
+  if(new Set(keys).size!==1)return 'different'
+  return samples[0].outcome==='answer'?'match':'absent'
+}
