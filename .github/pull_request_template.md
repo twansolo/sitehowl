@@ -10,3 +10,5 @@ Include commands, outcomes and sanitized evidence. Explain any N/A items.
 - [ ] Checked privacy, request limits, licensing and accuracy of performance claims
 
 ## Remaining risks and recovery steps
+
+- [ ] For availability changes, show a representative agent answer, its supporting evidence and a case where the answer must remain inconclusive.
