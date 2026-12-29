@@ -2,9 +2,9 @@
   "name": "sitehowl",
   "version": "0.2.0",
   "license": "MIT",
-  "exports": { ".": "./check.mjs", "./diagnostic": "./diagnose.mjs", "./schema.json": "./diagnostic.schema.json" },
+  "exports": { ".": "./check.mjs", "./regions": "./regions.mjs", "./diagnostic": "./diagnose.mjs", "./schema.json": "./diagnostic.schema.json" },
   "bin": { "sitehowl": "./cli.mjs" },
-  "scripts": { "test": "node --test diagnostic.test.mjs check.test.mjs plugins/sitehowl/howl.test.mjs" },
+  "scripts": { "test": "node --test regions.test.mjs diagnostic.test.mjs check.test.mjs plugins/sitehowl/howl.test.mjs" },
   "engines": { "node": ">=22" },
   "dependencies": { "ipaddr.js": "^2.5.0" }
 }
