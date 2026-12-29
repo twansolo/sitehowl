@@ -1,5 +1,8 @@
 FROM node:24-bookworm-slim
+LABEL org.opencontainers.image.source="https://github.com/twansolo/sitehowl" org.opencontainers.image.title="SiteHowl Site Watch" org.opencontainers.image.licenses="MIT AND OFL-1.1"
 WORKDIR /app
+COPY LICENSE ./
+COPY monitor/community/RELEASE.md /app/RELEASE.md
 COPY package.json package-lock.json ./
 COPY monitor/package*.json ./monitor/
 RUN npm ci --omit=dev --ignore-scripts --no-audit --no-fund \

@@ -1,0 +1,79 @@
+name: Site Watch community images
+on:
+  pull_request:
+    paths: ['monitor/**', 'Dockerfile', 'compose.yaml', '.github/workflows/community.yml']
+  push:
+    branches: [feat/community-distribution, releases/site-watch-0.1.0]
+permissions:
+  contents: read
+env:
+  IMAGE: ghcr.io/twansolo/sitehowl-monitor
+  VERSION: 0.1.0
+concurrency:
+  group: community-${{ github.ref }}
+  cancel-in-progress: false
+jobs:
+  test:
+    strategy:
+      matrix:
+        include:
+          - {runner: ubuntu-24.04, arch: amd64}
+          - {runner: ubuntu-24.04-arm, arch: arm64}
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@08c6903cd8c0fde910a37f88322edcfb5dd907a8
+        with:
+          persist-credentials: false
+      - run: |
+          docker compose -f monitor/community/compose.yaml config -q
+          docker build --label "org.opencontainers.image.revision=$GITHUB_SHA" -t "$IMAGE:$VERSION" .
+          sh monitor/community/test-image.sh "$IMAGE:$VERSION" "${{ matrix.arch }}"
+          DEMO=true docker compose -f monitor/community/compose.yaml up --wait --pull never --wait-timeout 90
+          curl -fsS http://127.0.0.1:4747/healthz | grep -q ready
+          docker compose -f monitor/community/compose.yaml down -v
+          docker save "$IMAGE:$VERSION" | gzip -1 > "$RUNNER_TEMP/image.tar.gz"
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: github.ref == 'refs/heads/releases/site-watch-0.1.0'
+        with:
+          name: image-${{ matrix.arch }}
+          path: ${{ runner.temp }}/image.tar.gz
+          retention-days: 1
+  publish:
+    if: github.event_name == 'push' && github.ref == 'refs/heads/releases/site-watch-0.1.0' && github.repository == 'twansolo/sitehowl'
+    needs: test
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          pattern: image-*
+      - name: Authenticate to GHCR for this job
+        env:
+          TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: echo "$TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
+      - name: Publish only the two tested images
+        run: |
+          set -euo pipefail
+          if docker buildx imagetools inspect "$IMAGE:$VERSION" >/dev/null 2>&1; then
+            echo 'Version already exists. Choose a new release.'
+            exit 1
+          fi
+          refs=()
+          for arch in amd64 arm64; do
+            docker load -i "image-$arch/image.tar.gz"
+            test "$(docker image inspect -f '{{.Architecture}}' "$IMAGE:$VERSION")" = "$arch"
+            test "$(docker image inspect -f '{{index .Config.Labels "org.opencontainers.image.revision"}}' "$IMAGE:$VERSION")" = "$GITHUB_SHA"
+            tag="$IMAGE:$GITHUB_SHA-$arch"
+            docker tag "$IMAGE:$VERSION" "$tag"
+            docker push "$tag"
+            refs+=("$tag")
+            docker image rm "$IMAGE:$VERSION"
+          done
+          docker buildx imagetools create -t "$IMAGE:$VERSION" -t "$IMAGE:latest" "${refs[@]}"
+          docker buildx imagetools inspect "$IMAGE:$VERSION" --raw | jq -e '[.manifests[].platform | .os+"/"+.architecture] | sort == ["linux/amd64","linux/arm64"]'
+      - if: always()
+        run: docker logout ghcr.io

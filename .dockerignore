@@ -1,5 +1,6 @@
 **
 !Dockerfile
+!LICENSE
 !package.json
 !package-lock.json
 !src/
@@ -20,3 +21,6 @@ monitor/*
 !monitor/view.mjs
 !monitor/worker.mjs
 !monitor/style.css
+!monitor/community/
+monitor/community/*
+!monitor/community/RELEASE.md
