@@ -2,9 +2,11 @@
 !Dockerfile
 !package.json
 !package-lock.json
-!check.mjs
-!domain.mjs
-!diagnose.mjs
+!src/
+src/*
+!src/check.mjs
+!src/domain.mjs
+!src/diagnose.mjs
 !plugins/
 plugins/*
 !plugins/sitehowl/

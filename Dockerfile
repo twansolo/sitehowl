@@ -5,7 +5,7 @@ COPY monitor/package*.json ./monitor/
 RUN npm ci --omit=dev --ignore-scripts --no-audit --no-fund \
  && npm ci --prefix monitor --omit=dev --ignore-scripts --no-audit --no-fund \
  && mkdir /data && chown node:node /data
-COPY check.mjs domain.mjs diagnose.mjs ./
+COPY src/check.mjs src/domain.mjs src/diagnose.mjs ./src/
 COPY plugins/sitehowl/diagnostic.mjs plugins/sitehowl/
 COPY monitor/*.mjs monitor/style.css ./monitor/
 ENV DATA_DIR=/data BIND=0.0.0.0

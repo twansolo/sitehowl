@@ -3,8 +3,8 @@ import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { spawnSync } from 'node:child_process'
 import { diagnosticSchema, diagnose, currentVerdict } from 'sitehowl/diagnostic'
-import { rpc } from './plugins/sitehowl/howl.mjs'
-import { diagnostic } from './plugins/sitehowl/diagnostic.mjs'
+import { rpc } from '../plugins/sitehowl/howl.mjs'
+import { diagnostic } from '../plugins/sitehowl/diagnostic.mjs'
 
 const domain='example.com'
 const invoke=async send=>(await rpc({jsonrpc:'2.0',id:1,method:'tools/call',
@@ -23,7 +23,7 @@ function shape(value){
 }
 test('MCP output schema matches the portable JSON file',async()=>{
   const {result}=await rpc({jsonrpc:'2.0',id:1,method:'tools/list'})
-  assert.deepEqual(result.tools[0].outputSchema,JSON.parse(readFileSync('diagnostic.schema.json')))
+  assert.deepEqual(result.tools[0].outputSchema,JSON.parse(readFileSync('schemas/diagnostic.schema.json')))
 })
 for(const [status,verdict] of [[200,'responding'],[301,'redirect'],[403,'restricted'],
   [429,'throttled'],[503,'http_error']]) test('HTTP '+status+' across both clients',async()=>{

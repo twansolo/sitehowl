@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {domainName,inspectDomain} from './domain.mjs'
+import {domainName,inspectDomain} from '../src/domain.mjs'
 
 const name='example.com'
 const resolver=rows=>({resolve:async(host,type)=>{
@@ -60,7 +60,7 @@ test('DNS gaps, trust failures and connection errors stay distinct',async()=>{
   }
 })
 
-import {dnsSnapshot,dnsAgreement} from './domain.mjs'
+import {dnsSnapshot,dnsAgreement} from '../src/domain.mjs'
 test('DNS snapshots bind the question and keep TTLs, owners, and bounded public data',async()=>{
  const packet={TC:false,Status:0,Question:[{name:'example.com.',type:1}],Answer:[
   {type:5,name,value:'alias'},{type:1,name,data:'127.0.0.1',TTL:44},
@@ -90,8 +90,8 @@ test('regional comparisons separate missing, partial and differing data from mat
  assert.equal(dnsAgreement(samples.map(s=>({...s,outcome:'no_data',records:[]}))),'absent')
 })
 
-import {healthPoints} from './domain.mjs'
-import {homepage} from './check.mjs'
+import {healthPoints} from '../src/domain.mjs'
+import {homepage} from '../src/check.mjs'
 test('homepage strips submitted paths, redirect details and raw headers from evidence',async()=>{
  const fields=[true,true,true,false,true]
  const result=await homepage('https://example.com/private?secret',async url=>{

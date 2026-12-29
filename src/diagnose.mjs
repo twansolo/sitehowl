@@ -1,6 +1,6 @@
 import { check, target } from './check.mjs'
-import { diagnostic } from './plugins/sitehowl/diagnostic.mjs'
-export { diagnosticSchema, currentVerdict } from './plugins/sitehowl/diagnostic.mjs'
+import { diagnostic } from '../plugins/sitehowl/diagnostic.mjs'
+export { diagnosticSchema, currentVerdict } from '../plugins/sitehowl/diagnostic.mjs'
 
 export async function diagnose(input, request) {
   let origin=null

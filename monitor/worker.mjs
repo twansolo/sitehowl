@@ -1,5 +1,5 @@
-import { diagnose } from '../diagnose.mjs'
-import { inspectDomain } from '../domain.mjs'
+import { diagnose } from '../src/diagnose.mjs'
+import { inspectDomain } from '../src/domain.mjs'
 import { certificate, hour } from './store.mjs'
 
 export async function notify(url, message) {

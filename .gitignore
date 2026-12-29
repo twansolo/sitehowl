@@ -1,5 +1,6 @@
 node_modules/
+/sitehowl-*.tgz
+
 .env
 .env.*
 *.sqlite*
-*.tgz

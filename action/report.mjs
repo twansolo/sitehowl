@@ -1,5 +1,5 @@
-import { diagnose } from '../diagnose.mjs'
-import { target } from '../check.mjs'
+import { diagnose } from '../src/diagnose.mjs'
+import { target } from '../src/check.mjs'
 
 export async function report(input, fail = 'true', request) {
   if (!['true', 'false'].includes(fail)) throw Error('Expected true or false')

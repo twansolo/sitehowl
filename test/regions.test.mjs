@@ -1,6 +1,6 @@
 import {test} from 'node:test'
 import assert from 'node:assert/strict'
-import {compareRegions} from './regions.mjs'
+import {compareRegions} from '../src/regions.mjs'
 const origin='https://example.com',now=100000
 const rows=(...states)=>states.map((status,i)=>({origin,region:'region'+i,network:'one',at:now,
  ...(typeof status==='number'?{status,ms:120}:{stage:status}),controlPassed:true}))

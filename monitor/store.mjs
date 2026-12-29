@@ -1,5 +1,5 @@
 import { DatabaseSync } from 'node:sqlite'
-import { domainName } from '../domain.mjs'
+import { domainName } from '../src/domain.mjs'
 
 export const day = 86400000
 export const hour = day / 24

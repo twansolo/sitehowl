@@ -1,7 +1,7 @@
 import { homepage, target } from './check.mjs'
 import { dnsSnapshot, domainName, healthPoints, inspectDomain } from './domain.mjs'
 import { diagnosticFailure } from './diagnose.mjs'
-import { diagnostic } from './plugins/sitehowl/diagnostic.mjs'
+import { diagnostic } from '../plugins/sitehowl/diagnostic.mjs'
 
 async function observe(origin, request) {
   try {
