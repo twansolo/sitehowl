@@ -2,9 +2,53 @@
   "name": "sitehowl",
   "version": "0.2.0",
   "license": "MIT",
-  "exports": { ".": "./check.mjs", "./domain": "./domain.mjs", "./regions": "./regions.mjs", "./diagnostic": "./diagnose.mjs", "./schema.json": "./diagnostic.schema.json" },
-  "bin": { "sitehowl": "./cli.mjs" },
-  "scripts": { "test": "node --test health.test.mjs domain.test.mjs regions.test.mjs diagnostic.test.mjs check.test.mjs plugins/sitehowl/howl.test.mjs" },
-  "engines": { "node": ">=22" },
-  "dependencies": { "ipaddr.js": "^2.5.0" }
+  "exports": {
+    ".": "./check.mjs",
+    "./domain": "./domain.mjs",
+    "./regions": "./regions.mjs",
+    "./diagnostic": "./diagnose.mjs",
+    "./schema.json": "./diagnostic.schema.json",
+    "./health": "./health.mjs"
+  },
+  "bin": {
+    "sitehowl": "./cli.mjs"
+  },
+  "scripts": {
+    "test": "node --test cli.test.mjs health.test.mjs domain.test.mjs regions.test.mjs diagnostic.test.mjs check.test.mjs plugins/sitehowl/howl.test.mjs",
+    "test:package": "node package-smoke.mjs"
+  },
+  "engines": {
+    "node": ">=22"
+  },
+  "dependencies": {
+    "ipaddr.js": "^2.5.0"
+  },
+  "description": "Check HTTP responses, homepage health, DNS records and TLS certificates from one location.",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/twansolo/sitehowl.git"
+  },
+  "homepage": "https://www.sitehowl.com",
+  "bugs": {
+    "url": "https://github.com/twansolo/sitehowl/issues"
+  },
+  "keywords": [
+    "cli",
+    "dns",
+    "http",
+    "tls",
+    "website-health"
+  ],
+  "files": [
+    "cli.mjs",
+    "commands.mjs",
+    "check.mjs",
+    "diagnose.mjs",
+    "domain.mjs",
+    "health.mjs",
+    "regions.mjs",
+    "diagnostic.schema.json",
+    "plugins/sitehowl/diagnostic.mjs",
+    "CONTRIBUTING.md"
+  ]
 }

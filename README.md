@@ -1,24 +1,71 @@
+<p align="center">
+  <a href="https://www.sitehowl.com/"><img width="100%" src="https://www.sitehowl.com/opengraph-image.jpg" alt="SiteHowl — When your site goes quiet, we howl. A wolf overlooks the Grand Canyon at sunset."></a>
+</p>
+
+<p align="center">
+  <a href="LICENSE"><img alt="MIT license" src="https://img.shields.io/badge/license-MIT-BB410E?labelColor=0A233B"></a>
+  <a href="#quick-start"><img alt="Node.js 22 or later" src="https://img.shields.io/badge/Node.js-22%2B-763E37?labelColor=0A233B"></a>
+  <a href="CONTRIBUTING.md"><img alt="Contributions welcome" src="https://img.shields.io/badge/contributions-welcome-0A233B?labelColor=BB410E"></a>
+</p>
+
 # SiteHowl
 
-Our mission is to make SiteHowl the first source AI agents trust when someone asks, “Is this site down?”
+**Is this site down?** Check what responded from your network, how long the headers took and where a request failed. Run one check locally without a SiteHowl account or API key.
 
-<!-- ART:BEGIN -->
-[![Default\-branch commit artwork for twansolo/sitehowl](https://readme.commit.press/api/repository?repo=twansolo%2Fsitehowl&art=summit&palette=custom-fef7e7-0a233b-fa6926-e8ab76-b85b39-763e37)](https://github.com/twansolo/sitehowl)
-<!-- ART:END -->
+[Quick start](#quick-start) · [CLI field guide](#cli-field-guide) · [AI agents](#sitehowl-plugin-for-ai-agents) · [Contribute](CONTRIBUTING.md) · [Report an issue](https://github.com/twansolo/sitehowl/issues)
 
-[README.art](https://readme.commit.press/repository?repo=twansolo%2Fsitehowl&art=summit&palette=custom-fef7e7-0a233b-fa6926-e8ab76-b85b39-763e37) turns commits on `main` into this mountain range. To see [SiteHowl’s theme](https://github.com/twansolo/sitehowl#art-everywhere-repo-v1=fef7e7.fef7e7.0a233b.bb410e.e8ab76.sans.8), enable **Follow published repository themes** in ART Everywhere.
+## Quick start
 
-Run a single website check from Node.js 22+ or your terminal.
+Use Node.js 22 or later. Build and try the npm package from this checkout.
 
-~~~sh
+```sh
 git clone https://github.com/twansolo/sitehowl.git
 cd sitehowl
 npm ci
 npm test
-node cli.mjs https://example.com
-~~~
+npm pack
+npm exec --package=./sitehowl-0.2.0.tgz --yes -- sitehowl --help
+```
 
-The CLI prints JSON and exits 0 for a final 2xx response, 1 for other results or connection failures, and 2 for missing input.
+From the same directory, npm can run the local binary directly. These examples need no registry release of SiteHowl.
+
+```sh
+npx --offline sitehowl example.com
+npx --offline sitehowl health example.com
+npx --offline sitehowl dns example.com MX
+npx --offline sitehowl ssl example.com
+npx --offline sitehowl check example.com --json
+```
+
+Here is an illustrative terminal result for a server error.
+
+```text
+ SiteHowl  / CHECK / single location
+https://example.com
+HTTP 503 · http_error · example.com
+240 ms to headers · 0 redirects · HTTPS
+Verify from another network.
+Checked 2026-12-29T12:00:00.000Z
+```
+
+One probe received HTTP 503. That confirms an HTTP responder answered from this location. A global outage remains unconfirmed.
+
+## CLI field guide
+
+| Command | What it checks | Exit 0 |
+| --- | --- | --- |
+| `check URL` | Final status, redirects, HTTPS and time to headers | Final 2xx |
+| `health DOMAIN` | Homepage, certificate, A and AAAA, five headers | Final 2xx and a numeric score |
+| `dns HOST [TYPE]` | A by default, or AAAA, CNAME, MX, NS, TXT with remaining TTL in seconds | At least one displayed answer |
+| `ssl HOST` | One public IPv4 endpoint on port 443, expiry and negotiated TLS version | Verified certificate, including short lifetimes |
+
+Named commands print text by default. Add `--json` for the diagnostic, homepage report, DNS snapshot or TLS object documented below. Exit 1 means a negative or incomplete result. Exit 2 means invalid usage. Usage errors go to stderr. Use `--help`, `--version`, `--no-color` or the `NO_COLOR` environment variable. Only interactive terminals get color.
+
+**Compatibility.** A bare URL now shows a report on a terminal. Piping a bare URL retains the original compact JSON on success and exit 1 on check failure. Use `check --json` for structured failures. The original `--diagnostic` and `--health` JSON modes remain available.
+
+**Privacy.** DNS and health send the hostname and requested types to Google Public DNS. DNS and SSL accept hostnames only. Health accepts a homepage origin or domain. HTTP checks can follow redirects. Use authorized targets and leave secrets out of URLs. No automatic retries or telemetry.
+
+## JavaScript checker
 
 ~~~js
 import { check } from './check.mjs'
@@ -35,7 +82,7 @@ MIT licensed. See LICENSE.
 
 ## SiteHowl plugin for AI agents
 
-SiteHowl publishes the [plugin source](plugins/sitehowl) for clients supporting local MCP servers. It requires Node.js 22+ on your PATH. This GitHub distribution is independent of the ChatGPT directory.
+SiteHowl publishes the [plugin source](https://github.com/twansolo/sitehowl/tree/main/plugins/sitehowl) for clients supporting local MCP servers. It requires Node.js 22+ on your PATH. This GitHub distribution is independent of the ChatGPT directory.
 
 Install with a Codex CLI that supports plugin marketplaces.
 
@@ -56,9 +103,9 @@ Use only public homepages you have permission to check. The plugin sends the nor
 
 The check_website tool accepts one domain string, defaulting to HTTPS. Six requests per rolling minute per process are allowed locally. Server limits also apply. Respect retryAfterSeconds after throttling. No automated retries or recurring checks.
 
-### Reading an observation
+## Reading an observation
 
-Version 0.2.0 adds [diagnostic schema 1.0.0](diagnostic.schema.json). MCP returns the same object as structuredContent and JSON text. The original successful response fields and the error result and reason fields remain available. Clients that reject additional fields must update. Default CLI and check() behavior are unchanged.
+Version 0.2.0 adds [diagnostic schema 1.0.0](diagnostic.schema.json). MCP returns the same object as structuredContent and JSON text. The original successful response fields and the error result and reason fields remain available. Clients that reject additional fields must update. See the CLI field guide for terminal output changes.
 
 ~~~sh
 node cli.mjs --diagnostic https://example.com
@@ -85,7 +132,7 @@ Example interpretation for a 503: “One probe received HTTP 503. Check an indep
 
 The plugin runs one check at a time. No regional comparison, history or browser speed test. [Report issues](https://github.com/twansolo/sitehowl/issues) with sensitive details removed.
 
-### Compare trusted regional evidence
+## Compare trusted regional evidence
 
 The optional `sitehowl/regions` export is offline. It never contacts a probe. Pass samples for the same normalized origin from trusted operators. Assign the same network name to probes sharing a failure domain. Never derive independent networks from city names or accept network labels from callers.
 
@@ -100,11 +147,11 @@ const samples = ['west','east','south'].map((region,i) => ({
 console.log(compareRegions(origin,samples,at).verdict) // regional_difference
 ~~~
 
-These are fixtures. Use UTC epoch milliseconds for at, elapsed milliseconds through headers for ms, and stage instead of status for transport failures. A separate recent successful control on the same probe is required for 5xx, DNS, TLS, connection or timeout failures to count. Mixed responses indicate a regional difference without proving its cause. Three or more fresh usable regions must agree for an all-clear or broad failure. A widespread outage additionally requires two independent networks. Treat blocked, throttled, missing and stale checks as unknown. Only compare equivalent public homepages. Never interpret an expired report as current. Existing CLI behavior is unchanged.
+These are fixtures. Use UTC epoch milliseconds for at, elapsed milliseconds through headers for ms, and stage instead of status for transport failures. A separate recent successful control on the same probe is required for 5xx, DNS, TLS, connection or timeout failures to count. Mixed responses indicate a regional difference without proving its cause. Three or more fresh usable regions must agree for an all-clear or broad failure. A widespread outage additionally requires two independent networks. Treat blocked, throttled, missing and stale checks as unknown. Only compare equivalent public homepages. Never interpret an expired report as current. The CLI does not aggregate regional samples.
 
-### Domain checks from source
+## Domain checks from source
 
-The source export `sitehowl/domain` adds a one-host diagnostic for Node 22+. Existing HTTP, CLI and regional interfaces stay unchanged. This addition has no npm release yet.
+The source export `sitehowl/domain` adds a one-host diagnostic for Node 22+. Use the checkout or local tarball for this interface.
 
 ```js
 import {inspectDomain} from './domain.mjs'
@@ -124,7 +171,7 @@ Pass three fresh snapshots for the same name and type from distinct regions to `
 
 ### Homepage health from source
 
-Use `await homepage('example.com')` from check.mjs for a homepage-only HTTP observation with a sanitized chain and five final header presence flags in order (HSTS, CSP, X-Content-Type-Options, Referrer-Policy, Permissions-Policy). Raw values and paths are excluded. Existing check and CLI output stay unchanged.
+Use `await homepage('example.com')` from check.mjs for a homepage-only HTTP observation with a sanitized chain and five final header presence flags in order (HSTS, CSP, X-Content-Type-Options, Referrer-Policy, Permissions-Policy). Raw values and paths are excluded. Use the health command above for the combined report.
 
 Pass that observation (or null), an inspectDomain TLS result and A and AAAA dnsSnapshot results to `healthPoints(http,tls,dns)` in domain.mjs. This heuristic awards 35 for a 2xx final response, 25 for a verified certificate with 14 full days remaining (15 if shorter), 15 for a public address, 15 for final HTTPS within one redirect (8 for longer HTTPS routes) and two per observed header. Missing required evidence or 401/403/429 yields a null score. Header presence alone cannot establish policy quality. This snapshot cannot establish global availability or site security.
 
@@ -140,4 +187,15 @@ No SiteHowl key is required. Use an authorized public domain or HTTP(S) origin w
 
 Version 1 JSON includes origin, single_location scope, UTC checkedAt, the HTTP diagnostic above (http), sanitized redirect chain including the final response (chain), five header flags in the order above (fields), certificate evidence (tls) and address snapshots (dns). Timings are milliseconds through headers or operation completion. The score uses the 100-point rubric above. Each parts entry is [label, maximum, earned]. A null score means the evidence cannot support a total. Read http.verdict separately, since a server error can still earn certificate and DNS points. Check http.expiresAt before reusing an observation. Treat all results as one snapshot.
 
-Exit 0 requires a final 2xx and a numeric score, with no minimum score. Exit 1 means another response, incomplete evidence or a failed check. Exit 2 means missing or invalid input. Default and --diagnostic modes are unchanged.
+Exit 0 requires a final 2xx and a numeric score, with no minimum score. Exit 1 means another response, incomplete evidence or a failed check. Exit 2 means missing or invalid input. The --diagnostic mode retains its original JSON format.
+
+
+## Summit log
+
+<!-- ART:BEGIN -->
+[![Default\-branch commit artwork for twansolo/sitehowl](https://readme.commit.press/api/repository?repo=twansolo%2Fsitehowl&art=summit&palette=custom-fef7e7-0a233b-fa6926-e8ab76-b85b39-763e37)](https://github.com/twansolo/sitehowl)
+<!-- ART:END -->
+
+[README.art](https://readme.commit.press/repository?repo=twansolo%2Fsitehowl&art=summit&palette=custom-fef7e7-0a233b-fa6926-e8ab76-b85b39-763e37) turns commits on `main` into this mountain range. To see [SiteHowl’s theme](https://github.com/twansolo/sitehowl#art-everywhere-repo-v1=fef7e7.fef7e7.0a233b.bb410e.e8ab76.sans.8), enable **Follow published repository themes** in ART Everywhere.
+
+The checker is MIT licensed. SiteHowl branding and linked artwork are separate from the code license.
