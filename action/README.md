@@ -24,7 +24,7 @@ Use a runner that supports Node 24 actions. The check makes a GET and may follow
 | `verdict` | responding, redirect, restricted, throttled, http_error or inconclusive |
 | `status` | Final HTTP status or an empty string |
 | `time-to-headers-ms` | Elapsed milliseconds or an empty string |
-| `diagnostic` | [Diagnostic JSON](../diagnostic.schema.json) including timestamps, failure stage and suggested action |
+| `diagnostic` | [Diagnostic JSON](../schemas/diagnostic.schema.json) including timestamps, failure stage and suggested action |
 
 Use `steps.sitehowl.outputs.verdict` in later steps. A 403 means this runner was denied access. A 503 documents a server error on this request. A timeout leaves the result inconclusive. Check another network before drawing a wider conclusion. Honor the evidence expiry before reuse.
 

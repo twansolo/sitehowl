@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { spawnSync } from 'node:child_process'
-import { healthReport } from './health.mjs'
+import { healthReport } from '../src/health.mjs'
 
 const fixtures = {
   request: async () => ({ status: 200, fields: Array(5).fill(true) }),

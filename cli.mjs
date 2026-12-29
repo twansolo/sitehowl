@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-import { run } from './commands.mjs'
+import { run } from './src/commands.mjs'
 
 const { code, output, stderr } = await run(process.argv.slice(2))
 if (stderr) {

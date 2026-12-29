@@ -37,8 +37,17 @@ For potential vulnerabilities, avoid public reproduction details. Use GitHub’s
 - [ ] Record version, changes, known limits, upgrade and recovery steps. Verify any published artifact independently before announcing its availability.
 - [ ] Link the release to resolved issues, credit contributors and triage regressions first.
 
+## Repository layout
+
+- `cli.mjs` is the executable. It passes arguments to `src/commands.mjs`. The other modules in `src/` implement the checks.
+- `test/` holds CLI and library tests. The GitHub Action and MCP plugin keep their tests alongside their code in `action/` and `plugins/sitehowl/`. Run `npm test` to discover all three suites.
+- `schemas/` holds the diagnostic JSON schema. The plugin owns the shared diagnostic implementation so it can run from its own directory.
+- `scripts/` holds the npm package smoke test. After changing code used by the Action, rebuild with `sh action/build.sh` and commit the updated bundle.
+
+For JavaScript consumers, use the package exports shown in the README. Direct imports of the former root modules now need the `src/` prefix. The executable and public package exports are unchanged.
+
 ## CLI trail guide
 
-Run `node --test cli.test.mjs` for a quick offline pass. To add a case, inject a fixture through the command runner and assert the text, JSON and exit code. Include missing evidence and an example that works without color. Keep terminal formatting separate from network requests.
+Run `node --test test/cli.test.mjs` for a quick offline pass. To add a case, inject a fixture through the command runner and assert the text, JSON and exit code. Include missing evidence and an example that works without color. Keep terminal formatting separate from network requests.
 
 Before proposing a release, run `npm run test:package` after `npm ci`. It packs a temporary archive, installs it in an empty directory, checks the executable and imports each public entry point. This can fetch dependencies from npm. It never publishes a package or probes a website. Review `npm pack --dry-run` separately. Keep artwork, test fixtures and secrets out of the archive.
