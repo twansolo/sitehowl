@@ -9,13 +9,17 @@ export async function diagnose(input, request) {
     const data=await check(input,request)
     return diagnostic({origin,local:true,data})
   } catch(e) {
-    const code=e?.code || ''
-    const stage=!origin?'invalid_input':
-      ['blocked','invalid'].includes(e.message)?'rejected':
-      e.message==='redirect'?'redirect':
-      e.message==='timeout'||['ETIMEDOUT','ABORT_ERR'].includes(code)?'timeout':
-      /CERT|SSL|TLS/.test(code)?'tls':
-      ['ENOTFOUND','ENODATA','EAI_AGAIN','ESERVFAIL'].includes(code)?'dns':'connection'
-    return diagnostic({origin,local:true,stage})
+    return diagnosticFailure(origin,e)
   }
+}
+
+export function diagnosticFailure(origin,e) {
+  const code=e?.code || ''
+  const stage=!origin?'invalid_input':
+    ['blocked','invalid'].includes(e.message)?'rejected':
+    e.message==='redirect'?'redirect':
+    e.message==='timeout'||['ETIMEDOUT','ABORT_ERR'].includes(code)?'timeout':
+    /CERT|SSL|TLS/.test(code)?'tls':
+    ['ENOTFOUND','ENODATA','EAI_AGAIN','ESERVFAIL'].includes(code)?'dns':'connection'
+  return diagnostic({origin,local:true,stage})
 }

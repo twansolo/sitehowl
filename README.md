@@ -127,3 +127,17 @@ Pass three fresh snapshots for the same name and type from distinct regions to `
 Use `await homepage('example.com')` from check.mjs for a homepage-only HTTP observation with a sanitized chain and five final header presence flags in order (HSTS, CSP, X-Content-Type-Options, Referrer-Policy, Permissions-Policy). Raw values and paths are excluded. Existing check and CLI output stay unchanged.
 
 Pass that observation (or null), an inspectDomain TLS result and A and AAAA dnsSnapshot results to `healthPoints(http,tls,dns)` in domain.mjs. This heuristic awards 35 for a 2xx final response, 25 for a verified certificate with 14 full days remaining (15 if shorter), 15 for a public address, 15 for final HTTPS within one redirect (8 for longer HTTPS routes) and two per observed header. Missing required evidence or 401/403/429 yields a null score. Header presence alone cannot establish policy quality. This snapshot cannot establish global availability or site security.
+
+### Run a homepage health report locally
+
+From a source checkout after npm ci, run:
+
+```sh
+node cli.mjs --health example.com
+```
+
+No SiteHowl key is required. Use an authorized public domain or HTTP(S) origin with an optional trailing slash. Bare domains use HTTPS. Paths, queries, fragments and credentials are rejected. This opt-in command makes one homepage GET per hop, checks TLS on the original host at port 443 and sends that hostname to Google Public DNS for A and AAAA snapshots. These checks run concurrently. The final HTTP host can differ from the DNS and certificate host.
+
+Version 1 JSON includes origin, single_location scope, UTC checkedAt, the HTTP diagnostic above (http), sanitized redirect chain including the final response (chain), five header flags in the order above (fields), certificate evidence (tls) and address snapshots (dns). Timings are milliseconds through headers or operation completion. The score uses the 100-point rubric above. Each parts entry is [label, maximum, earned]. A null score means the evidence cannot support a total. Read http.verdict separately, since a server error can still earn certificate and DNS points. Check http.expiresAt before reusing an observation. Treat all results as one snapshot.
+
+Exit 0 requires a final 2xx and a numeric score, with no minimum score. Exit 1 means another response, incomplete evidence or a failed check. Exit 2 means missing or invalid input. Default and --diagnostic modes are unchanged.
