@@ -1,0 +1,44 @@
+name: Self-hosted dashboard
+on:
+  pull_request:
+  push:
+    branches: [feat/self-hosted-monitor]
+permissions:
+  contents: read
+jobs:
+  compose:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@08c6903cd8c0fde910a37f88322edcfb5dd907a8
+        with:
+          persist-credentials: false
+      - name: Build and check the offline sample dashboard
+        run: |
+          docker compose config -q
+          DEMO=true docker compose up --build --wait --wait-timeout 90
+          curl -fsS http://127.0.0.1:8080/?days=30 > /tmp/dashboard
+          grep -Fq 'Sample data' /tmp/dashboard
+          grep -Fq '6 full days left' /tmp/dashboard
+          test "$(docker compose exec -T monitor id -u)" != 0
+          docker compose down
+      - name: Verify volume persistence and pause with one authorized homepage
+        if: github.event_name == 'push'
+        env:
+          SITES: www.sitehowl.com
+        run: |
+          docker compose up --wait --wait-timeout 90
+          for attempt in $(seq 1 20); do
+            curl -fsS http://127.0.0.1:8080/ > /tmp/live
+            if grep -q 'TLS checked' /tmp/live; then break; fi
+            sleep 2
+          done
+          grep -q 'HTTP 200' /tmp/live
+          grep -q 'full days left' /tmp/live
+          docker compose down
+          PAUSED=true docker compose up --wait --wait-timeout 90
+          curl -fsS http://127.0.0.1:8080/ > /tmp/restored
+          grep -q 'Paused' /tmp/restored
+          grep -q 'HTTP 200' /tmp/restored
+      - if: always()
+        run: docker compose down -v

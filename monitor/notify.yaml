@@ -1,0 +1,8 @@
+services:
+  monitor:
+    secrets: [webhook]
+    environment:
+      WEBHOOK_FILE: /run/secrets/webhook
+secrets:
+  webhook:
+    file: ${WEBHOOK_PATH:?Set WEBHOOK_PATH to a file outside this checkout}
