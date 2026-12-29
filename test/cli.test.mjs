@@ -1,8 +1,8 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { run } from './commands.mjs'
-import { diagnose } from './diagnose.mjs'
-import { healthReport } from './health.mjs'
+import { run } from '../src/commands.mjs'
+import { diagnose } from '../src/diagnose.mjs'
+import { healthReport } from '../src/health.mjs'
 
 const at = '2026-12-29T12:00:00.000Z'
 const request = async () => ({ status: 200, fields: Array(5).fill(true) })

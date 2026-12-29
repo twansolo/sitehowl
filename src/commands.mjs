@@ -4,7 +4,7 @@ import { diagnose } from './diagnose.mjs'
 import { healthReport } from './health.mjs'
 import { dnsSnapshot, inspectDomain, recordTypes } from './domain.mjs'
 
-const version = JSON.parse(readFileSync(new URL('./package.json', import.meta.url))).version
+const version = JSON.parse(readFileSync(new URL('../package.json', import.meta.url))).version
 const usage = `SiteHowl · Website diagnostics
 Usage: sitehowl [command] example.com [--json] [--no-color]
 

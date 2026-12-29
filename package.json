@@ -3,19 +3,19 @@
   "version": "0.2.0",
   "license": "MIT",
   "exports": {
-    ".": "./check.mjs",
-    "./domain": "./domain.mjs",
-    "./regions": "./regions.mjs",
-    "./diagnostic": "./diagnose.mjs",
-    "./schema.json": "./diagnostic.schema.json",
-    "./health": "./health.mjs"
+    ".": "./src/check.mjs",
+    "./domain": "./src/domain.mjs",
+    "./regions": "./src/regions.mjs",
+    "./diagnostic": "./src/diagnose.mjs",
+    "./schema.json": "./schemas/diagnostic.schema.json",
+    "./health": "./src/health.mjs"
   },
   "bin": {
     "sitehowl": "./cli.mjs"
   },
   "scripts": {
-    "test": "node --test action/report.test.mjs cli.test.mjs health.test.mjs domain.test.mjs regions.test.mjs diagnostic.test.mjs check.test.mjs plugins/sitehowl/howl.test.mjs",
-    "test:package": "node package-smoke.mjs"
+    "test": "node --test",
+    "test:package": "node scripts/package-smoke.mjs"
   },
   "engines": {
     "node": ">=22"
@@ -41,13 +41,8 @@
   ],
   "files": [
     "cli.mjs",
-    "commands.mjs",
-    "check.mjs",
-    "diagnose.mjs",
-    "domain.mjs",
-    "health.mjs",
-    "regions.mjs",
-    "diagnostic.schema.json",
+    "src/*.mjs",
+    "schemas/diagnostic.schema.json",
     "plugins/sitehowl/diagnostic.mjs",
     "CONTRIBUTING.md"
   ]

@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { check, target, publicIPv4 } from './check.mjs'
+import { check, target, publicIPv4 } from '../src/check.mjs'
 test('public domains and standard ports only', () => {
   assert.equal(target('example.com').protocol, 'https:')
   for (const value of ['file:///etc','localhost','127.1','http://0x7f000001','https://[::1]','a:b@example.com','example.com:8080'])

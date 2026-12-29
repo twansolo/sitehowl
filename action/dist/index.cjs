@@ -842,7 +842,7 @@ var require_ipaddr = __commonJS({
 // action/index.mjs
 var import_node_fs = require("node:fs");
 
-// check.mjs
+// src/check.mjs
 var import_node_http = __toESM(require("node:http"), 1);
 var import_node_https = __toESM(require("node:https"), 1);
 var import_promises = require("node:dns/promises");
@@ -1008,7 +1008,7 @@ function diagnostic({ origin = null, local = false, data, stage = null, retry = 
   };
 }
 
-// diagnose.mjs
+// src/diagnose.mjs
 async function diagnose(input, request) {
   let origin = null;
   try {
