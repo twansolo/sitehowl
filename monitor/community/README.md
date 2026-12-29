@@ -2,12 +2,12 @@
 
 Run the same SiteHowl monitor on Linux amd64 or arm64 with Docker. The dashboard binds to localhost, serves its own fonts and keeps up to 30 days of history. No account, analytics or managed service is required.
 
-[Dashboard preview](../preview.png) · [Release notes](RELEASE.md) · [Report a problem](https://github.com/twansolo/sitehowl/issues)
+[Release notes](RELEASE.md) · [Report a problem](https://github.com/twansolo/sitehowl/issues)
 
 ## One-command demo
 
 ```sh
-docker run --rm -p 127.0.0.1:4747:4747 -e DEMO=true ghcr.io/twansolo/sitehowl-monitor:0.1.0
+docker run --rm -p 127.0.0.1:4747:4747 -e DEMO=true ghcr.io/twansolo/sitehowl-monitor:0.1.1
 ```
 
 Open [Site Watch](http://127.0.0.1:4747/). The demo shows fictional results and sends no probes. Press Ctrl+C to stop it before starting another instance. If the port is in use, change the host mapping to `127.0.0.1:8088:4747`.
@@ -21,7 +21,7 @@ docker run -d --name sitehowl-monitor --restart unless-stopped \
   --read-only --cap-drop ALL --security-opt no-new-privileges \
   -p 127.0.0.1:4747:4747 -v sitehowl_history:/data \
   -e SITES=example.com,www.example.com \
-  ghcr.io/twansolo/sitehowl-monitor:0.1.0
+  ghcr.io/twansolo/sitehowl-monitor:0.1.1
 ```
 
 For Compose, download [compose.yaml](compose.yaml) into a dedicated directory, set `SITES` in a local `.env` and run `docker compose up -d --wait`. If migrating from a source build, stop that project first and reuse its Compose project name and named volume. Do not run simultaneous writers. Back up the stopped volume before upgrades and before removing any site from configuration.

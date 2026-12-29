@@ -1,3 +1,11 @@
+# SiteHowl Site Watch 0.1.1
+
+This visual update adds the Howl Pulse ridge, a centered SiteHowl header, browser and touch icons, and contour panels for the latest observations. The animation runs briefly when you open or refresh the dashboard. Reduced motion leaves the ridge static. No additional probes or runtime downloads are needed.
+
+The rendered SiteHowl wordmark and wolf icons are supplied for display in Site Watch. They remain separate from the MIT code license. No grant to reuse the marks for other products is implied.
+
+The SQLite schema, port 4747 and monitoring intervals are unchanged. Update the image reference to 0.1.1 and recreate the container with the same volume and configuration. To roll back, use the 0.1.0 image.
+
 # SiteHowl Site Watch 0.1.0
 
 Initial standalone container release for Linux amd64 and arm64. Maintained by [twansolo](https://github.com/twansolo). The container and host default to port 4747. Existing Compose users can retain an explicit host port. The existing SQLite schema and volume layout remain compatible.

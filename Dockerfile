@@ -1,5 +1,5 @@
 FROM node:24-bookworm-slim
-LABEL org.opencontainers.image.source="https://github.com/twansolo/sitehowl" org.opencontainers.image.title="SiteHowl Site Watch" org.opencontainers.image.licenses="MIT AND OFL-1.1"
+LABEL org.opencontainers.image.source="https://github.com/twansolo/sitehowl" org.opencontainers.image.title="SiteHowl Site Watch" org.opencontainers.image.licenses="MIT AND OFL-1.1 AND LicenseRef-SiteHowl-Marks"
 WORKDIR /app
 COPY LICENSE ./
 COPY monitor/community/RELEASE.md /app/RELEASE.md
@@ -11,6 +11,8 @@ RUN npm ci --omit=dev --ignore-scripts --no-audit --no-fund \
 COPY src/check.mjs src/domain.mjs src/diagnose.mjs ./src/
 COPY plugins/sitehowl/diagnostic.mjs plugins/sitehowl/
 COPY monitor/*.mjs monitor/style.css ./monitor/
+ARG SITEHOWL_BRANDING=true
+RUN if [ "$SITEHOWL_BRANDING" = true ]; then node monitor/brand.mjs; fi
 ENV DATA_DIR=/data BIND=0.0.0.0
 USER node
 EXPOSE 4747

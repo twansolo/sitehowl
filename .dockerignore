@@ -17,6 +17,7 @@ plugins/sitehowl/*
 monitor/*
 !monitor/package*.json
 !monitor/server.mjs
+!monitor/brand.mjs
 !monitor/store.mjs
 !monitor/view.mjs
 !monitor/worker.mjs

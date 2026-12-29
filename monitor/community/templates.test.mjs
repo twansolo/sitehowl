@@ -3,10 +3,10 @@ import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 
 const read = name => readFileSync(new URL(name, import.meta.url), 'utf8')
-const release = 'ghcr.io/twansolo/sitehowl-monitor:0.1.0'
+const release = 'ghcr.io/twansolo/sitehowl-monitor:0.1.1'
 
 test('prebuilt Compose stack keeps the source deployment defaults and history volume', () => {
-  assert.equal(read('compose.yaml'), read('../../compose.yaml').replace('build: .','image: '+release))
+  assert.equal(read('compose.yaml'), read('../../compose.yaml').replace(/build:[\s\S]*?(?=\n    restart:)/,'image: '+release))
 })
 
 test('community templates use loopback, opt into real probes and select the same release', () => {

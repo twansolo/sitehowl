@@ -1,6 +1,9 @@
 services:
   monitor:
-    build: .
+    build:
+      context: .
+      args:
+        SITEHOWL_BRANDING: "${SITEHOWL_BRANDING:-true}"
     restart: unless-stopped
     read_only: true
     cap_drop: [ALL]

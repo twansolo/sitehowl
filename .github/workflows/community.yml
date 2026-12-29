@@ -3,12 +3,12 @@ on:
   pull_request:
     paths: ['monitor/**', 'Dockerfile', 'compose.yaml', '.github/workflows/community.yml']
   push:
-    branches: [feat/community-distribution, releases/site-watch-0.1.0]
+    branches: [feat/community-distribution, releases/site-watch-0.1.1]
 permissions:
   contents: read
 env:
   IMAGE: ghcr.io/twansolo/sitehowl-monitor
-  VERSION: 0.1.0
+  VERSION: 0.1.1
 concurrency:
   group: community-${{ github.ref }}
   cancel-in-progress: false
@@ -34,13 +34,13 @@ jobs:
           docker compose -f monitor/community/compose.yaml down -v
           docker save "$IMAGE:$VERSION" | gzip -1 > "$RUNNER_TEMP/image.tar.gz"
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
-        if: github.ref == 'refs/heads/releases/site-watch-0.1.0'
+        if: github.ref == 'refs/heads/releases/site-watch-0.1.1'
         with:
           name: image-${{ matrix.arch }}
           path: ${{ runner.temp }}/image.tar.gz
           retention-days: 1
   publish:
-    if: github.event_name == 'push' && github.ref == 'refs/heads/releases/site-watch-0.1.0' && github.repository == 'twansolo/sitehowl'
+    if: github.event_name == 'push' && github.ref == 'refs/heads/releases/site-watch-0.1.1' && github.repository == 'twansolo/sitehowl'
     needs: test
     runs-on: ubuntu-24.04
     timeout-minutes: 12

@@ -124,3 +124,29 @@ test('webhook posts only the event and rejects non-success responses without fol
   receiver.mock.mockImplementation(async()=>new Response(null,{status:204}))
   await notify(endpoint,event)
 })
+
+test('Howl Pulse distinguishes fresh responses from expired or paused evidence', async()=>{
+  const {pulseState}=await import('./view.mjs')
+  const state=(status,age=0,flags={},healthy=true)=>pulseState([{last:{status,at:start-age}}],start,flags,healthy)
+  assert.equal(state(200),'steady')
+  assert.equal(state(503),'degraded')
+  assert.equal(state(null),'interrupted')
+  for (const status of [401,403,429,404]) assert.equal(state(status),'unknown')
+  assert.equal(state(200,30000),'idle')
+  assert.equal(state(200,-1),'idle')
+  assert.equal(state(503,0,{demo:true}),'idle')
+  assert.equal(state(200,0,{paused:true}),'idle')
+  assert.equal(state(200,0,{},false),'unknown')
+  assert.equal(pulseState([],start,{},true),'idle')
+})
+
+test('local marks, icon fallback and a single decorative ridge',()=>{
+  for (const branded of [false,true]) {
+    const html=render({sites:[],now:start,span:day,options,healthy:true,branded})
+    assert.ok(html.includes(branded?'href="/favicon.ico"':'href="/pulse.svg"'))
+    assert.equal(html.includes('src="/header.webp"'),branded)
+    assert.equal(html.includes('rel="apple-touch-icon"'),branded)
+    assert.equal(html.match(/class="ridgeSweep"/g).length,1)
+    assert.doesNotMatch(html,/src="https|<script/)
+  }
+})

@@ -1,6 +1,6 @@
 services:
   monitor:
-    image: ghcr.io/twansolo/sitehowl-monitor:0.1.0
+    image: ghcr.io/twansolo/sitehowl-monitor:0.1.1
     restart: unless-stopped
     read_only: true
     cap_drop: [ALL]
