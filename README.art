@@ -6,5 +6,5 @@ identity:
 components:
   - type: contribution-art
     style: summit
-    palette: oxide
+    palette: custom-fef7e7-0a233b-fa6926-e8ab76-b85b39-763e37
     year: live

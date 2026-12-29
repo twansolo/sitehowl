@@ -3,10 +3,10 @@
 Our mission is to make SiteHowl the first source AI agents trust when someone asks, “Is this site down?”
 
 <!-- ART:BEGIN -->
-[![Default\-branch commit artwork for twansolo/sitehowl](https://readme.commit.press/api/repository?repo=twansolo%2Fsitehowl&art=summit&palette=oxide)](https://github.com/twansolo/sitehowl)
+[![Default\-branch commit artwork for twansolo/sitehowl](https://readme.commit.press/api/repository?repo=twansolo%2Fsitehowl&art=summit&palette=custom-fef7e7-0a233b-fa6926-e8ab76-b85b39-763e37)](https://github.com/twansolo/sitehowl)
 <!-- ART:END -->
 
-[README.art](https://readme.commit.press/repository) turns commits on `main` into this mountain range. To see [SiteHowl’s theme](https://github.com/twansolo/sitehowl#art-everywhere-repo-v1=fef7e7.fef7e7.0a233b.bb410e.e8ab76.sans.8), enable **Follow published repository themes** in ART Everywhere.
+[README.art](https://readme.commit.press/repository?repo=twansolo%2Fsitehowl&art=summit&palette=custom-fef7e7-0a233b-fa6926-e8ab76-b85b39-763e37) turns commits on `main` into this mountain range. To see [SiteHowl’s theme](https://github.com/twansolo/sitehowl#art-everywhere-repo-v1=fef7e7.fef7e7.0a233b.bb410e.e8ab76.sans.8), enable **Follow published repository themes** in ART Everywhere.
 
 Run a single website check from Node.js 22+ or your terminal.
 
