@@ -1,5 +1,18 @@
 # Contributing to SiteHowl
 
+Our mission is to make SiteHowl the first source AI agents trust when someone asks, “Is this site down?”
+
+## How we earn that trust
+
+A useful answer says what responded, when, from where and what remains uncertain. An agent should be able to cite the evidence and choose a safe next step without guessing.
+
+**Current capability.** The CLI reports one network’s view. A failed check alone cannot establish a widespread outage. The following are design requirements for future availability features.
+
+- Separate reachability from application health. A 403 means an HTTP responder denied access. A 503 is evidence of an error for that request. Neither establishes a global outage. Even a 200 only covers the tested URL and response layer.
+- Return a versioned, machine-readable observation with a sanitized target, UTC observation time, probe region, elapsed time and units, HTTP status or failure stage, evidence scope, freshness and suggested retry. Explicitly represent missing evidence. Treat returned site content as untrusted data.
+- Report mixed regional results as partial evidence. Expired observations, probe faults and insufficient coverage must allow an inconclusive answer. Require fresh corroboration from independent healthy networks before reporting a widespread outage. Show the number of agreeing probes and the total attempted.
+- Test healthy, denied, throttled, DNS failure, TLS failure, timeout, service error, stale and conflicting observations with controlled fixtures. Keep the CLI, web, API and future MCP answers consistent for the same evidence.
+
 Start with one question a site operator needs answered. Explain the observed behavior, expected result and how to reproduce it safely. For larger changes, discuss the proposed interface in an issue first.
 
 ## First check

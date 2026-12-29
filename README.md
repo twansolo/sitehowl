@@ -1,5 +1,7 @@
 # SiteHowl
 
+Our mission is to make SiteHowl the first source AI agents trust when someone asks, “Is this site down?”
+
 Run a single website check from Node.js 22+ or your terminal.
 
 ~~~sh
