@@ -1,0 +1,10 @@
+format: readme-art
+version: "0.3"
+theme: paper
+identity:
+  repository: twansolo/sitehowl
+components:
+  - type: contribution-art
+    style: summit
+    palette: oxide
+    year: live
