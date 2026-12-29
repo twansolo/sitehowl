@@ -1,0 +1,197 @@
+{
+  "type": "object",
+  "properties": {
+    "schemaVersion": {
+      "type": "string",
+      "enum": [
+        "1.0.0"
+      ]
+    },
+    "origin": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "pattern": "^https?://[a-z0-9.-]+$"
+    },
+    "source": {
+      "type": "string",
+      "enum": [
+        "SiteHowl single observation",
+        "SiteHowl local checker"
+      ]
+    },
+    "scope": {
+      "type": "string",
+      "enum": [
+        "single_probe"
+      ]
+    },
+    "probeRegion": {
+      "type": "null"
+    },
+    "checkedAt": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "timestampBasis": {
+      "type": "string",
+      "enum": [
+        "local_completion",
+        "adapter_receipt",
+        "api_response_date"
+      ]
+    },
+    "observedAt": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "format": "date-time"
+    },
+    "expiresAt": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "format": "date-time"
+    },
+    "freshness": {
+      "type": "string",
+      "enum": [
+        "fresh",
+        "unknown",
+        "stale"
+      ]
+    },
+    "verdict": {
+      "type": "string",
+      "enum": [
+        "responding",
+        "restricted",
+        "throttled",
+        "http_error",
+        "redirect",
+        "inconclusive"
+      ]
+    },
+    "finalHost": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "pattern": "^[a-z0-9.-]+$"
+    },
+    "httpStatus": {
+      "type": [
+        "integer",
+        "null"
+      ],
+      "minimum": 100,
+      "maximum": 599
+    },
+    "successful": {
+      "type": [
+        "boolean",
+        "null"
+      ]
+    },
+    "redirects": {
+      "type": [
+        "integer",
+        "null"
+      ],
+      "minimum": 0,
+      "maximum": 5
+    },
+    "finalHttps": {
+      "type": [
+        "boolean",
+        "null"
+      ]
+    },
+    "timeToHeadersMs": {
+      "type": [
+        "integer",
+        "null"
+      ],
+      "minimum": 0
+    },
+    "failureStage": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "enum": [
+        null,
+        "invalid_input",
+        "rejected",
+        "dns",
+        "tls",
+        "timeout",
+        "connection",
+        "redirect",
+        "agent_access",
+        "agent_limit",
+        "service",
+        "malformed",
+        "stale"
+      ]
+    },
+    "retryAfterSeconds": {
+      "type": [
+        "integer",
+        "null"
+      ],
+      "minimum": 0
+    },
+    "nextAction": {
+      "type": "string",
+      "enum": [
+        "none",
+        "verify_independently",
+        "respect_access",
+        "wait",
+        "check_configuration"
+      ]
+    },
+    "result": {
+      "type": "string",
+      "enum": [
+        "observed",
+        "inconclusive"
+      ]
+    },
+    "reason": {
+      "type": [
+        "string",
+        "null"
+      ]
+    }
+  },
+  "required": [
+    "schemaVersion",
+    "origin",
+    "source",
+    "scope",
+    "probeRegion",
+    "checkedAt",
+    "timestampBasis",
+    "observedAt",
+    "expiresAt",
+    "freshness",
+    "verdict",
+    "finalHost",
+    "httpStatus",
+    "successful",
+    "redirects",
+    "finalHttps",
+    "timeToHeadersMs",
+    "failureStage",
+    "retryAfterSeconds",
+    "nextAction",
+    "result",
+    "reason"
+  ],
+  "additionalProperties": false
+}

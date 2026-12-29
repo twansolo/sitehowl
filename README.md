@@ -40,14 +40,41 @@ codex plugin add sitehowl@sitehowl-tools
 
 Start a new session and ask “Is sitehowl.com responding right now?” For other stdio clients, run Node with the absolute path to plugins/sitehowl/server.mjs. To remove the plugin, run `codex plugin remove sitehowl@sitehowl-tools`.
 
+### Agent authorization
+
+The local MCP server requires an approved SiteHowl agent token in the server process environment under SITEHOWL_AGENT_KEY. Configure it in your client's secret manager. Never paste it into a prompt or commit it. Without a key the server returns agent_access without sending a request. The standalone local CLI requires no key.
+
 ### What the plugin sends
 
 Use only public homepages you have permission to check. The plugin sends the normalized origin to https://www.sitehowl.com/api/check. SiteHowl performs a GET and can follow up to five redirects. The service can see request metadata such as your IP address. Target sites see the SiteHowl probe. The plugin does not save check history or send the chat transcript. Avoid sensitive domains. Paths beyond /, credentials, ports, queries and fragments are unsupported.
 
-The check_website tool accepts one domain string, defaulting to HTTPS. Six requests per rolling minute per process are allowed locally. Server limits also apply. Wait one minute after throttling. No automated retries or recurring checks.
+The check_website tool accepts one domain string, defaulting to HTTPS. Six requests per rolling minute per process are allowed locally. Server limits also apply. Respect retryAfterSeconds after throttling. No automated retries or recurring checks.
 
 ### Reading an observation
 
-Version 0.1.0 returns JSON text with origin, checkedAt (UTC result time), source, finalHost, httpStatus, successful (final 2xx), redirects, finalHttps and timeToHeadersMs (milliseconds including redirects, excluding rendering). A 403 means a responder denied access. A 503 describes that request. Neither establishes global downtime. An inconclusive tool error provides result and reason. The probe region is unknown. Recheck stale results and seek independent corroboration before reporting a widespread outage.
+Version 0.2.0 adds [diagnostic schema 1.0.0](diagnostic.schema.json). MCP returns the same object as structuredContent and JSON text. The original successful response fields and the error result and reason fields remain available. Clients that reject additional fields must update. Default CLI and check() behavior are unchanged.
 
-The standalone CLI, exit codes and JavaScript API are unchanged. This initial plugin release supports one live observation at a time. It has no regional comparison, history or page-speed test. [Report issues](https://github.com/twansolo/sitehowl/issues) with sensitive details removed.
+~~~sh
+node cli.mjs --diagnostic https://example.com
+~~~
+
+~~~js
+import { diagnose, currentVerdict } from 'sitehowl/diagnostic'
+const sample = await diagnose('example.com')
+console.log(sample.verdict, currentVerdict([sample]))
+~~~
+
+The diagnostic CLI exits 0 for a final 2xx, 1 for other observations or failures and 2 for missing input. It prints a JSON object even on failed checks with input. The origin omits paths, queries and fragments. Compare only observations of the same requested resource.
+
+| Field | Interpretation |
+| --- | --- |
+| scope, probeRegion | One probe. Region is unknown (null). No global or regional outage claim. |
+| checkedAt, observedAt, timestampBasis | UTC adapter receipt or local completion. Hosted observedAt uses the API response Date as a proxy for completion of this synchronous check. Missing Date means unknown age. |
+| freshness, expiresAt | Evaluate again at use time. The 30-second evidence window is a conservative client policy. Stale or future timestamps yield inconclusive. |
+| httpStatus, successful, finalHost, finalHttps, redirects, timeToHeadersMs | Target response only. Time through final headers includes redirects and DNS. No page render or certificate lifetime measurement. Missing evidence is null. |
+| result, verdict | observed with responding (2xx), redirect (3xx), restricted (401/403/451), throttled (429) or http_error (other 4xx/5xx). An inconclusive result has no reliable final response. |
+| failureStage, reason, nextAction, retryAfterSeconds | Sanitized explanation, advice and optional delay in seconds. No automatic retries. A SiteHowl denial, throttle or service failure gives no target HTTP status. |
+
+Example interpretation for a 503: “One probe received HTTP 503. Check an independent network before drawing a wider conclusion.” A target 403 proves an HTTP responder answered. A DNS or TLS error does not settle whether the service is down. currentVerdict abstains on missing, stale or conflicting evidence. It never promotes observations to a global verdict.
+
+The plugin runs one check at a time. No regional comparison, history or browser speed test. [Report issues](https://github.com/twansolo/sitehowl/issues) with sensitive details removed.

@@ -1,7 +1,11 @@
 import { createInterface } from 'node:readline'
 import { rpc, limitedFetch } from './howl.mjs'
 
-const send = limitedFetch()
+const send = limitedFetch((url, options) => {
+  const key = process.env.SITEHOWL_AGENT_KEY
+  if (!key) return new Response(null, {status:401})
+  return fetch(url, {...options, headers:{...options.headers, authorization:"Bearer "+key}})
+})
 // One outstanding request at a time. Keep stdout exclusively for MCP messages.
 for await (const line of createInterface({
   input: process.stdin,

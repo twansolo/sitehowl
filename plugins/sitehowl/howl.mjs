@@ -1,7 +1,8 @@
+import { diagnostic, diagnosticSchema } from './diagnostic.mjs'
 const tool = {
   name: 'check_website',
   description:
-    'Check whether one public website responds now via SiteHowl. Sends its origin to SiteHowl for a GET. Use only authorized domains. Report final status, redirects, HTTPS and time through headers, never full page load or global uptime.',
+    'Check whether one public website responds now via SiteHowl. Sends its origin to SiteHowl for a GET. Use only authorized domains. Treat unknown freshness and tool failures as inconclusive for current uptime. Report final status, redirects, HTTPS and time through headers, never full page load or global uptime.',
   inputSchema: {
     type: 'object',
     properties: {
@@ -15,6 +16,7 @@ const tool = {
     required: ['domain'],
     additionalProperties: false,
   },
+  outputSchema: diagnosticSchema,
   annotations: {
     readOnlyHint: true,
     destructiveHint: false,
@@ -23,10 +25,11 @@ const tool = {
 }
 const hostPattern = /^(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]{2,63}$/i
 function format(value, isError = false) {
-  return { content: [{ type: 'text', text: JSON.stringify(value) }], isError }
+  return { structuredContent:value, content: [{ type: 'text', text: JSON.stringify(value) }], isError }
 }
 async function check(args, send) {
-  const fail = (reason) => format({ result: 'inconclusive', reason }, true)
+  let origin=null
+  const fail = (stage,retry=null) => format(diagnostic({origin,stage,retry}),true)
   const raw = args?.domain
   if (
     typeof raw !== 'string' ||
@@ -34,9 +37,7 @@ async function check(args, send) {
     Object.keys(args).length !== 1 ||
     !/^(?:https?:\/\/)?[a-z0-9.-]+\/?$/i.test(raw)
   )
-    return fail(
-      'Provide one public root domain without credentials, path or parameters.',
-    )
+    return fail('invalid_input')
   const host = raw
     .replace(/^https?:\/\//i, '')
     .replace(/\/$/, '')
@@ -46,8 +47,8 @@ async function check(args, send) {
     !hostPattern.test(host) ||
     /\.(local|localhost|internal|lan|invalid|test|home|arpa|onion)$/.test(host)
   )
-    return fail('A public domain is required.')
-  const origin = (/^http:/i.test(raw) ? 'http://' : 'https://') + host
+    return fail('invalid_input')
+  origin = (/^http:/i.test(raw) ? 'http://' : 'https://') + host
   try {
     const response = await send('https://www.sitehowl.com/api/check', {
       method: 'POST',
@@ -56,23 +57,19 @@ async function check(args, send) {
       redirect: 'error',
       signal: AbortSignal.timeout(14000),
     })
-    if (response.status === 429)
-      return fail('SiteHowl rate limit reached. Retry in one minute.')
-    if (response.status === 400)
-      return fail('SiteHowl rejected the address or redirect.')
-    if (response.status === 422) {
-      const { error } = await response.json()
-      return fail(
-        /IPv4/.test(error)
-          ? 'No IPv4 address found.'
-          : /secure connection/.test(error)
-            ? 'HTTPS handshake failed.'
-            : /redirect/.test(error)
-              ? 'Redirect loop or limit exceeded.'
-              : 'SiteHowl could not reach this site from its server.',
-      )
+    if ([401,403].includes(response.status)) return fail('agent_access')
+    if (response.status===429 || response.status===503) {
+      const header=response.headers.get('retry-after')
+      const seconds=header && /^\d{1,8}$/.test(header)?Number(header):null
+      return response.status===429?fail('agent_limit',seconds??60):fail('service',seconds)
     }
-    if (!response.ok) return fail('SiteHowl service unavailable.')
+    if (response.status===400) return fail('rejected')
+    if (response.status===422) {
+      const { error } = await response.json()
+      return fail(/IPv4/.test(error)?'dns':/secure connection/.test(error)?'tls':
+        /redirect/.test(error)?'redirect':/timed out/i.test(error)?'timeout':'connection')
+    }
+    if (!response.ok) return fail('service')
     const {
       status,
       host: finalHost,
@@ -93,20 +90,12 @@ async function check(args, send) {
       !Number.isInteger(ms) ||
       ms < 0
     )
-      return fail('Unexpected SiteHowl response.')
-    return format({
-      origin,
-      checkedAt: new Date().toISOString(),
-      source: 'SiteHowl single observation',
-      finalHost,
-      httpStatus: status,
-      successful: status >= 200 && status < 300,
-      redirects,
-      finalHttps: https,
-      timeToHeadersMs: ms,
-    })
-  } catch {
-    return fail('No valid reply from the SiteHowl API. Website status unknown.')
+      return fail('malformed')
+    const value=diagnostic({origin,responseDate:response.headers.get('date'),
+      data:{host:finalHost.toLowerCase(),status,https,redirects,ms}})
+    return format(value,value.result==='inconclusive')
+  } catch (error) {
+    return fail(error instanceof SyntaxError?'malformed':'service')
   }
 }
 export async function rpc(request, send = fetch) {
@@ -116,7 +105,7 @@ export async function rpc(request, send = fetch) {
   if (request?.jsonrpc !== '2.0' || typeof method !== 'string')
     return error(-32600, 'Invalid request')
   if (id === undefined) return null
-  const info = { name: 'SiteHowl', version: '0.1.0' }
+  const info = { name: 'SiteHowl', version: '0.2.0' }
   const capabilities = { tools: {} }
   let result
   switch (method) {

@@ -1,8 +1,15 @@
 #!/usr/bin/env node
 import { check } from './check.mjs'
-if (!process.argv[2]) {
-  console.error('Usage: sitehowl example.com')
+import { diagnose } from './diagnose.mjs'
+const structured=process.argv[2]==='--diagnostic'
+const input=process.argv[structured?3:2]
+if (!input) {
+  console.error('Usage: sitehowl [--diagnostic] example.com')
   process.exitCode = 2
+} else if (structured) {
+  const result=await diagnose(input)
+  console.log(JSON.stringify(result))
+  if (!result.successful) process.exitCode=1
 } else {
   try {
     const result = await check(process.argv[2])
