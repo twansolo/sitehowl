@@ -22,8 +22,8 @@ jobs:
         run: |
           export DOCKER_CONFIG="$(mktemp -d)"
           image=ghcr.io/twansolo/sitehowl-monitor
-          docker pull "$image:0.1.0"
+          docker pull "$image:0.1.1"
           docker pull "$image:latest"
-          test "$(docker image inspect -f '{{.Id}}' "$image:0.1.0")" = "$(docker image inspect -f '{{.Id}}' "$image:latest")"
-          test "$(docker image inspect -f '{{index .Config.Labels "org.opencontainers.image.revision"}}' "$image:0.1.0")" = "06468dfa90f5481e7cdec4556e14e2597e3bac04"
-          sh monitor/community/test-image.sh "$image:0.1.0" "${{ matrix.arch }}"
+          test "$(docker image inspect -f '{{.Id}}' "$image:0.1.1")" = "$(docker image inspect -f '{{.Id}}' "$image:latest")"
+          test "$(docker image inspect -f '{{index .Config.Labels "org.opencontainers.image.revision"}}' "$image:0.1.1")" = "08d3fe907f5fb000f11ede86ef9eeba711852f88"
+          sh monitor/community/test-image.sh "$image:0.1.1" "${{ matrix.arch }}"
