@@ -101,3 +101,17 @@ console.log(compareRegions(origin,samples,at).verdict) // regional_difference
 ~~~
 
 These are fixtures. Use UTC epoch milliseconds for at, elapsed milliseconds through headers for ms, and stage instead of status for transport failures. A separate recent successful control on the same probe is required for 5xx, DNS, TLS, connection or timeout failures to count. Mixed responses indicate a regional difference without proving its cause. Three or more fresh usable regions must agree for an all-clear or broad failure. A widespread outage additionally requires two independent networks. Treat blocked, throttled, missing and stale checks as unknown. Only compare equivalent public homepages. Never interpret an expired report as current. Existing CLI behavior is unchanged.
+
+### Domain checks from source
+
+The source export `sitehowl/domain` adds a one-host diagnostic for Node 22+. Existing HTTP, CLI and regional interfaces stay unchanged. This addition has no npm release yet.
+
+```js
+import {inspectDomain} from './domain.mjs'
+const dns = await inspectDomain('example.com', 'A')
+const certificate = await inspectDomain('example.com', 'TLS')
+```
+
+Use only authorized public domains. Each call selects one of A, AAAA, CNAME, MX, NS, TXT or TLS. Version 1 returns host, kind, observedAt (UTC), elapsedMs, region (unknown unless supplied), single_location scope and outcome. DNS answers include up to 24 records and an omitted count. Resolver caches can differ. TLS checks one public IPv4 address on port 443 with the hostname and Node trust store. Verified results include issuer, chain subject names, negotiated protocol, validFrom, validTo and whole daysRemaining. No HTTP request or revocation lookup is made.
+
+Invalid input throws. Other failures include a dns or tls stage and an outcome such as no_data, not_found, no_public_ipv4, expired, not_yet_valid, untrusted, hostname_mismatch, timeout or inconclusive. Check the affected configuration and retry after changes. An absent record or failed handshake alone cannot determine website availability.

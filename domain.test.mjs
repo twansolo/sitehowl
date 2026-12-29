@@ -1,0 +1,61 @@
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import {domainName,inspectDomain} from './domain.mjs'
+
+const name='example.com'
+const resolver=rows=>({resolve:async(host,type)=>{
+  assert.equal(host,'example.com.')
+  if(rows instanceof Error)throw rows
+  return rows
+},cancel(){}})
+const error=code=>Object.assign(Error('private failure'),{code})
+test('limits each request to a web hostname and one supported record type',async()=>{
+  assert.equal(domainName('https://EXAMPLE.com/a?q=private'),name)
+  for(const s of ['127.0.0.1','localhost','x.local','ftp://example.com','x.internal','a'.repeat(64)+'.com','https://user@example.com','example.com:442'])assert.throws(()=>domainName(s))
+  await assert.rejects(inspectDomain(name,'ANY',{resolver:resolver([])}),/invalid/)
+})
+test('answers are bounded, scoped and do not disclose nonpublic addresses or submitted paths',async()=>{
+  for(const [kind,rows,expected] of [
+    ['A',['127.0.0.1','10.0.0.2','1.1.1.1'],['1.1.1.1']],
+    ['AAAA',['::1','2606:4700:4700::1111'],['2606:4700:4700::1111']],
+    ['TXT',[['part',' two'],['x'.repeat(1025)]],['part two']],
+    ['MX',[{exchange:'mail.example.com',priority:10}],['10 mail.example.com']],
+    ['CNAME',['site.example.com'],['site.example.com']],['NS',['ns.example.com'],['ns.example.com']]
+  ]){
+    const result=await inspectDomain(name+'/private',kind,{resolver:resolver(rows)})
+    assert.deepEqual(result.records,expected)
+    assert.equal(result.omitted,rows.length-expected.length)
+    assert.equal(result.scope,'single_location')
+    assert.equal(result.host,name)
+  }
+  assert.equal((await inspectDomain(name,'TXT',{resolver:resolver(Array(26).fill(['x']))})).records.length,24)
+})
+test('TLS pins a public IPv4 address and reports whole days with UTC timestamps',async()=>{
+  let calls=0
+  const tls=async(host,address)=>{
+    calls++
+    assert.equal(host,name)
+    assert.equal(address,'1.1.1.1')
+    return {validTo:'2027-01-10T00:00:00.000Z',chain:[name,'Issuer']}
+  }
+  const r=await inspectDomain(name,'TLS',{resolver:resolver(['127.0.0.1','1.1.1.1']),tls,clock:()=>Date.UTC(2027,0,1,12)})
+  assert.equal(r.daysRemaining,8)
+  assert.equal(r.outcome,'verified')
+  const denied=await inspectDomain(name,'TLS',{resolver:resolver(['169.254.169.254','192.168.1.1']),tls})
+  assert.equal(denied.outcome,'no_public_ipv4')
+  assert.equal(calls,1)
+})
+test('DNS gaps, trust failures and connection errors stay distinct',async()=>{
+  for(const [code,outcome] of Object.entries({ENODATA:'no_data',ENOTFOUND:'not_found',ETIMEOUT:'timeout',ESERVFAIL:'inconclusive'})){
+    const r=await inspectDomain(name,'A',{resolver:resolver(error(code))})
+    assert.equal(r.outcome,outcome)
+    assert.equal(r.stage,'dns')
+  }
+  for(const [code,outcome] of Object.entries({CERT_HAS_EXPIRED:'expired',CERT_NOT_YET_VALID:'not_yet_valid',ERR_TLS_CERT_ALTNAME_INVALID:'hostname_mismatch',UNABLE_TO_VERIFY_LEAF_SIGNATURE:'untrusted',ECONNRESET:'inconclusive',ETIMEDOUT:'timeout'})){
+    const r=await inspectDomain(name,'TLS',{resolver:resolver(['1.1.1.1']),tls:async()=>{throw error(code)}})
+    assert.equal(r.outcome,outcome)
+    assert.equal(r.stage,'tls')
+    assert.ok(!JSON.stringify(r).includes('private'))
+    assert.equal(r.daysRemaining,undefined)
+  }
+})
