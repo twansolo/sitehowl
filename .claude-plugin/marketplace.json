@@ -1,0 +1,16 @@
+{
+  "name": "sitehowl-tools",
+  "owner": {
+    "name": "SiteHowl"
+  },
+  "plugins": [
+    {
+      "name": "sitehowl",
+      "source": "./plugins/sitehowl-remote",
+      "description": "Check a public homepage with SiteHowl and compare regional responses on request."
+    }
+  ],
+  "metadata": {
+    "description": "Public homepage checks and regional comparisons from SiteHowl."
+  }
+}

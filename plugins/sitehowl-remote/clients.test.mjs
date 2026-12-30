@@ -34,3 +34,20 @@ test('client settings have no credentials, launch commands or automatic approval
   assert.deepEqual(json('clients/openai.json'), { tools: [{ ...mcp, require_approval: 'always' }] })
   assert.deepEqual(json('clients/grok.json'), { tools: [mcp] })
 })
+
+test('both marketplace entries resolve to the licensed remote plugin', () => {
+  for (const host of ['claude','cursor']) {
+    const folder = '.' + host + '-plugin/'
+    const catalog = json('../../' + folder + 'marketplace.json')
+    assert.equal(catalog.name, 'sitehowl-tools')
+    assert.equal(catalog.plugins.length, 1)
+    const [entry] = catalog.plugins
+    assert.equal(entry.source.replace(/^\.\//,''), 'plugins/sitehowl-remote')
+    const plugin = json('../../' + entry.source + '/' + folder + 'plugin.json')
+    assert.equal(entry.name, plugin.name)
+    assert.equal(plugin.author.name, 'SiteHowl')
+    assert.equal(plugin.license, 'MIT')
+  }
+  assert.equal(read('LICENSE').trim(), read('../../LICENSE').trim())
+  assert.equal(json('.claude-plugin/plugin.json').privacyPolicyUrl, 'https://www.sitehowl.com/privacy')
+})
