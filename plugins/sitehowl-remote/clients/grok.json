@@ -1,0 +1,13 @@
+{
+  "tools": [
+    {
+      "type": "mcp",
+      "server_label": "sitehowl",
+      "server_url": "https://www.sitehowl.com/mcp",
+      "allowed_tools": [
+        "check_website",
+        "check_global_availability"
+      ]
+    }
+  ]
+}

@@ -1,0 +1,8 @@
+{
+  "servers": {
+    "sitehowl": {
+      "type": "http",
+      "url": "https://www.sitehowl.com/mcp"
+    }
+  }
+}
