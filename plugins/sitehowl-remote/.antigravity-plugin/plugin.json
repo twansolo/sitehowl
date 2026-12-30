@@ -1,0 +1,11 @@
+{
+  "name": "sitehowl",
+  "description": "Check a public homepage with SiteHowl and compare regional responses on request.",
+  "version": "0.1.0",
+  "author": {
+    "name": "SiteHowl"
+  },
+  "license": "MIT",
+  "homepage": "https://www.sitehowl.com",
+  "repository": "https://github.com/twansolo/sitehowl"
+}

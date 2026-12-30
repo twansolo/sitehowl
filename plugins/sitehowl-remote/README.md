@@ -11,7 +11,8 @@ Run commands from a reviewed checkout of this repository. Merge only the SiteHow
 | Client | Setup |
 | --- | --- |
 | [Claude Code](https://code.claude.com/docs/en/plugins-reference) | Run `claude --plugin-dir ./plugins/sitehowl-remote` for one session. Inspect the server in `/mcp`. |
-| [Gemini CLI](https://geminicli.com/docs/extensions/reference/) | Run `gemini extensions link ./plugins/sitehowl-remote` from a trusted checkout. Restart and inspect `/mcp`. |
+| [Antigravity CLI](https://antigravity.google/docs/cli/plugins/) | Run `agy plugin validate --strict ./plugins/sitehowl-remote`, then `agy plugin install "$PWD/plugins/sitehowl-remote"`. Check `agy plugin list`. Remove with `agy plugin uninstall sitehowl`. |
+| [Legacy Gemini CLI](https://geminicli.com/docs/extensions/reference/) | Run `gemini extensions link ./plugins/sitehowl-remote` from a trusted checkout. Restart and inspect `/mcp`. |
 | [Cursor](https://cursor.com/docs/plugins/building) | Load this directory as a local plugin where supported, or merge [remote.json](clients/remote.json) into `.cursor/mcp.json`. |
 | [GitHub Copilot in VS Code](https://code.visualstudio.com/docs/agent-customization/mcp-servers) | Merge [vscode.json](clients/vscode.json) into `.vscode/mcp.json`. Use MCP List Servers to start SiteHowl. |
 | [Kiro](https://kiro.dev/docs/mcp/configuration/) | Merge [remote.json](clients/remote.json) into `.kiro/settings/mcp.json`. |
