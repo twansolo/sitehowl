@@ -34,3 +34,11 @@ Run `node --test plugins/sitehowl-remote/clients.test.mjs` to check the files of
 A connection failure, HTTP 403 during initialization or a SiteHowl quota error says nothing about the target. The hosted endpoint restricts Origin headers. Clients sending an unsupported origin may fail. Do not spoof headers or retry automatically.
 
 To roll back, close the temporary Claude session, run `gemini extensions uninstall sitehowl` for a linked extension, remove the relevant plugin, connector or settings entry and restart the client. For API clients remove the tool from requests. Review changes before updating a linked checkout.
+
+## Release candidate 0.1.0
+
+This first remote release adds one homepage observation and an optional regional comparison. It does not schedule monitoring, measure browser load or access private networks. The local Codex plugin remains separate. See the [privacy policy](https://www.sitehowl.com/privacy). For installation support, [open an issue](https://github.com/twansolo/sitehowl/issues) with the client version and a sanitized error. Leave out domains, transcripts and credentials.
+
+For a reviewed checkout containing the catalog, run `claude plugin marketplace add "./"` from the repository root, then `claude plugin install sitehowl@sitehowl-tools`. Update the marketplace and plugin together. Uninstall with `claude plugin uninstall sitehowl@sitehowl-tools`. Remove the catalog only if no other plugin depends on it. Temporary local testing needs no marketplace installation.
+
+For Cursor CLI, try `agent --plugin-dir ./plugins/sitehowl-remote` in a fresh session. Inspect the tool source before approving a call. A separate MCP entry can mask a broken plugin. For a linked Gemini extension or local Cursor plugin, switch to the reviewed version and restart. Revert to the prior checkout to undo an update.
