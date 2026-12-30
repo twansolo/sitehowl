@@ -17,7 +17,7 @@ test('preflight distinguishes missing, failed and alternate executables', {skip:
     '#!/bin/sh\n[ "$1" = "--version" ] || exit 9\n' + command + '\n', {mode:0o700})
   const absent = run('--run')
   assert.equal(absent.status, 2)
-  assert.match(absent.stderr, /brew install gemini-cli/)
+  assert.match(absent.stderr, /brew install --cask antigravity-cli/)
   assert.doesNotMatch(absent.stdout, /responding/)
   assert.deepEqual(readdirSync(cwd), [])
   stub('agent','echo 1.0.0')
@@ -27,6 +27,14 @@ test('preflight distinguishes missing, failed and alternate executables', {skip:
   stub('claude','exit 7')
   assert.match(run('--plan').stderr, /--version failed: 7/)
   stub('claude','echo 2.0.0')
-  stub('gemini','echo 1.0.0')
+  stub('agy','echo 1.0.0')
+  assert.match(run('--plan','gemini').stderr, /agy plugin install/)
+  writeFileSync(join(cwd,'agy'), `#!/bin/sh
+case "$1" in
+  --version) echo 1.6.5 ;;
+  plugin) echo '[{"name":"sitehowl","enabled":true,"mcpServers":["sitehowl"],"skills":["availability"]}]' ;;
+  *) exit 1 ;;
+esac`)
+  assert.match(run('--run','antigravity').stderr, /agy login/)
   assert.equal(run('--plan').status, 0)
 })

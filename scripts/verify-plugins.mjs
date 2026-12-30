@@ -11,17 +11,18 @@ import { setTimeout as wait } from 'node:timers/promises'
 const plugin = fileURLToPath(new URL('../plugins/sitehowl-remote/', import.meta.url))
 const clients = {
   claude: ['claude', '--plugin-dir', plugin],
-  gemini: ['gemini', '--extensions', 'sitehowl', '--allowed-mcp-server-names', 'sitehowl', '-i'],
+  antigravity: ['agy', '-i'],
   cursor: ['cursor-agent', '--plugin-dir', plugin]
 }
-const [mode, selected] = process.argv.slice(2)
+const [mode, requested] = process.argv.slice(2)
+const selected = requested === 'gemini' ? 'antigravity' : requested
 if (!['--plan','--run'].includes(mode) || (selected && !Object.hasOwn(clients,selected))) {
-  console.error('Usage: node scripts/verify-plugins.mjs --plan|--run [claude|gemini|cursor]')
+  console.error('Usage: node scripts/verify-plugins.mjs --plan|--run [claude|antigravity|cursor]')
   process.exit(2)
 }
 const install = {
   claude: 'brew install --cask claude-code',
-  gemini: 'brew install gemini-cli',
+  antigravity: 'brew install --cask antigravity-cli',
   cursor: 'brew install --cask cursor-cli'
 }
 const ready = []
@@ -54,8 +55,22 @@ if (missing) {
   if (ready.length) console.error('Run just one available client: node scripts/verify-plugins.mjs --run ' + ready[0].client)
   process.exit(2)
 }
-if (!selected || selected === 'gemini') {
-  console.log('If SiteHowl is missing from gemini extensions list, run from the repository root: gemini extensions install "$PWD/plugins/sitehowl-remote"')
+if (!selected || selected === 'antigravity') {
+  const listing = spawnSync('agy', ['plugin','list','--json'], {encoding:'utf8',timeout:20000})
+  let installed = false
+  try {
+    installed = listing.status === 0 && JSON.parse(listing.stdout).some(p =>
+      p.name === 'sitehowl' && p.enabled && p.mcpServers?.includes('sitehowl') && p.skills?.includes('availability'))
+  } catch { /* An unreadable listing cannot verify registration. */ }
+  if (!installed) {
+    console.error('Check agy plugin list. If missing, run: agy plugin install "$PWD/plugins/sitehowl-remote"')
+    process.exit(2)
+  }
+  if (mode === '--run' && spawnSync('agy',['login','--status'],{stdio:'ignore',timeout:20000}).status !== 0) {
+    console.error('Sign in with agy login before running live checks.')
+    process.exit(2)
+  }
+  console.log('SiteHowl enabled in Antigravity.')
 }
 if (mode === '--run' && (!process.stdin.isTTY || !process.stdout.isTTY)) {
   console.error('Use an interactive terminal to review tool calls.')
@@ -73,7 +88,7 @@ async function ask(message) {
 }
 const report = []
 let last = 0
-console.log('Review the tool source. Disable duplicate SiteHowl registrations first. Gemini requires the reviewed extension installed. Provider usage may be billed.')
+console.log('Review the tool source. Disable duplicate SiteHowl registrations first. Provider usage may be billed.')
 for (const {client, bin, flags, label} of ready) {
   for (const [scenario, prompt] of Object.entries(prompts)) {
     console.log(prompt)
