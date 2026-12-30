@@ -1,5 +1,11 @@
 # SiteHowl 0.1.0 release candidate
 
+## Check CLI prerequisites
+
+Run `node scripts/verify-plugins.mjs --plan` first. It checks executable versions only. Desktop sign-in does not guarantee a CLI is on PATH. On macOS with Homebrew, install only missing tools with `brew install --cask claude-code`, `brew install gemini-cli` and `brew install --cask cursor-cli`. The runner looks for cursor-agent first, then agent. For native installations check that ~/.local/bin is on PATH. Sign in through each CLI before the live review.
+
+A missing or broken executable stops the selected set before any session or report. Select a single available client to proceed independently.
+
 ## Signed-in review
 
 Use Node 22+ and the signed-in Claude Code, Gemini CLI and Cursor Agent CLIs. From a reviewed checkout, disable any duplicate SiteHowl connections. The runner never changes client settings. If an older Gemini extension exists, check its source before replacing it. To install this candidate for Gemini, run the following from the repository root.

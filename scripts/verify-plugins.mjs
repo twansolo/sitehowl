@@ -12,12 +12,50 @@ const plugin = fileURLToPath(new URL('../plugins/sitehowl-remote/', import.meta.
 const clients = {
   claude: ['claude', '--plugin-dir', plugin],
   gemini: ['gemini', '--extensions', 'sitehowl', '--allowed-mcp-server-names', 'sitehowl', '-i'],
-  cursor: ['agent', '--plugin-dir', plugin]
+  cursor: ['cursor-agent', '--plugin-dir', plugin]
 }
 const [mode, selected] = process.argv.slice(2)
 if (!['--plan','--run'].includes(mode) || (selected && !Object.hasOwn(clients,selected))) {
   console.error('Usage: node scripts/verify-plugins.mjs --plan|--run [claude|gemini|cursor]')
   process.exit(2)
+}
+const install = {
+  claude: 'brew install --cask claude-code',
+  gemini: 'brew install gemini-cli',
+  cursor: 'brew install --cask cursor-cli'
+}
+const ready = []
+let missing = false
+for (const [client, [primary, ...flags]] of Object.entries(clients)) {
+  if (selected && selected !== client) continue
+  const names = client === 'cursor' ? [primary, 'agent'] : [primary]
+  let found = false
+  for (const bin of names) {
+    const result = spawnSync(bin, ['--version'], { encoding: 'utf8', timeout: 20000 })
+    if (result.error?.code === 'ENOENT') continue
+    found = true
+    if (result.status !== 0) {
+      console.error(bin, '--version failed:', result.error?.code ?? result.signal ?? result.status)
+      missing = true
+      break
+    }
+    const label = result.stdout.match(/[0-9]+\.[0-9]+\.[0-9]+[-a-z0-9.]*/i)?.[0] ?? 'unknown'
+    ready.push({client, bin, flags, label})
+    console.log(client, label, '(' + bin + ')')
+    break
+  }
+  if (!found) {
+    missing = true
+    console.error(client + ': cannot find ' + names.join(' or ') + ' on PATH. macOS Homebrew: ' + install[client])
+  }
+}
+if (missing) {
+  console.error('Check ~/.local/bin and your package manager bin directory on PATH. No scenarios started.')
+  if (ready.length) console.error('Run just one available client: node scripts/verify-plugins.mjs --run ' + ready[0].client)
+  process.exit(2)
+}
+if (!selected || selected === 'gemini') {
+  console.log('If SiteHowl is missing from gemini extensions list, run from the repository root: gemini extensions install "$PWD/plugins/sitehowl-remote"')
 }
 if (mode === '--run' && (!process.stdin.isTTY || !process.stdout.isTTY)) {
   console.error('Use an interactive terminal to review tool calls.')
@@ -36,17 +74,12 @@ async function ask(message) {
 const report = []
 let last = 0
 console.log('Review the tool source. Disable duplicate SiteHowl registrations first. Gemini requires the reviewed extension installed. Provider usage may be billed.')
-for (const [client, args] of Object.entries(clients)) {
-  if (selected && selected !== client) continue
-  const [bin, ...flags] = args
-  const version = spawnSync(bin,['--version'],{encoding:'utf8',timeout:20000})
-  const label = version.stdout?.match(/[0-9]+\.[0-9]+\.[0-9]+[-a-z0-9.]*/i)?.[0] ?? 'unknown'
-  console.log(client, version.status === 0 ? label : 'CLI unavailable')
+for (const {client, bin, flags, label} of ready) {
   for (const [scenario, prompt] of Object.entries(prompts)) {
     console.log(prompt)
     if (mode === '--plan') continue
     let outcome = 'skipped'
-    if (version.status === 0 && await ask('Launch this signed-in session? [y/N] ') === 'y') {
+    if (await ask('Launch this signed-in session? [y/N] ') === 'y') {
       const delay = last + 61000 - Date.now()
       if (delay > 0) {
         console.log('Spacing sessions to respect shared limits.')
