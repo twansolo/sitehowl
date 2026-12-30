@@ -1,0 +1,6 @@
+{
+  "name": "sitehowl",
+  "version": "0.1.0",
+  "description": "Check a public homepage with SiteHowl and compare regional responses on request.",
+  "mcpServers": "./clients/remote.json"
+}

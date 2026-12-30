@@ -1,0 +1,15 @@
+{
+  "name": "sitehowl",
+  "version": "0.1.0",
+  "description": "Check a public homepage with SiteHowl and compare regional responses on request.",
+  "contextFileName": "GUIDE.md",
+  "mcpServers": {
+    "sitehowl": {
+      "httpUrl": "https://www.sitehowl.com/mcp",
+      "includeTools": [
+        "check_website",
+        "check_global_availability"
+      ]
+    }
+  }
+}

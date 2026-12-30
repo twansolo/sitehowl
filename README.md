@@ -98,6 +98,10 @@ MIT licensed. See LICENSE.
 
 ## SiteHowl plugin for AI agents
 
+For hosted checks and regional comparisons, see [remote plugins and client setup](plugins/sitehowl-remote/README.md) for Claude, Gemini, ChatGPT, Codex, Copilot, Cursor, Kiro and other MCP clients. The hosted connection needs no SiteHowl key.
+
+### Local Codex plugin
+
 SiteHowl publishes the [plugin source](https://github.com/twansolo/sitehowl/tree/main/plugins/sitehowl) for clients supporting local MCP servers. It requires Node.js 22+ on your PATH. This GitHub distribution is independent of the ChatGPT directory.
 
 Install with a Codex CLI that supports plugin marketplaces.
