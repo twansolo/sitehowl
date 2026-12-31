@@ -1,0 +1,47 @@
+name: Publish SiteHowl CLI
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: Exact package version on main
+        required: true
+        type: string
+permissions:
+  contents: read
+jobs:
+  package:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/checkout@08c6903cd8c0fde910a37f88322edcfb5dd907a8
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v5
+        with:
+          node-version: '24'
+          registry-url: https://registry.npmjs.org
+      - name: Verify release and test CLI
+        env:
+          EXPECTED: ${{ inputs.version }}
+        run: |
+          test "$(node -p 'require("./package.json").name')" = sitehowl
+          npm ci --ignore-scripts --no-audit --no-fund
+          test "$(node cli.mjs --version)" = "$EXPECTED"
+          npm test
+          npm run test:package
+          node cli.mjs redirects http://sitehowl.com --json
+          npm pack --ignore-scripts
+      - name: Publish tested package with OIDC
+        run: npm publish sitehowl-*.tgz --ignore-scripts --provenance --access public
+      - name: Verify registry install
+        env:
+          EXPECTED: ${{ inputs.version }}
+        run: |
+          cd "$RUNNER_TEMP"
+          npm install --ignore-scripts --no-audit --no-fund --prefix ./verify "sitehowl@$EXPECTED"
+          test "$(./verify/node_modules/.bin/sitehowl --version)" = "$EXPECTED"
+          ./verify/node_modules/.bin/sitehowl redirects http://sitehowl.com --json
