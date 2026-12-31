@@ -1,3 +1,4 @@
+import { emailSchema, emailInput, emailInputSchema, verifiedEmail } from './email-report.mjs'
 import { seoSchema, verifiedSeo } from './seo-report.mjs'
 import { diagnostic, diagnosticSchema } from './diagnostic.mjs'
 const tool = {
@@ -81,15 +82,28 @@ const seoTool={
   description:'Check one authorized public homepage, robots.txt and sitemap.xml. Report metadata lengths, canonical relationship and observed noindex signals. No crawling or search index verification. Missing or partial evidence is inconclusive.',
   outputSchema:{type:'object',oneOf:[seoSchema,diagnosticSchema]}
 }
-async function check(args, send, trace=false, seo=false) {
+const emailTool={
+  ...tool,name:'check_email_health',inputSchema:emailInputSchema,
+  description:'Inspect public DNS for one authorized mail domain. MX, SPF and exact-domain DMARC, plus DKIM only with a supplied selector. Uses Google Public DNS. No messages sent. Never infer delivery or authentication from publication.',
+  outputSchema:{type:'object',oneOf:[emailSchema,diagnosticSchema]}
+}
+async function check(args, send, mode) {
+  const trace=mode===traceTool.name,seo=mode===seoTool.name,mail=mode===emailTool.name
+  let input
   let origin=null
   const fail = (stage,retry=null) => format({...diagnostic({origin,stage,retry}),
     ...(trace?{version:1,hops:[],stop:stage}:{})},true)
+  if(mail){
+    try{
+      if(Object.keys(args).some(k=>!['domain','selector'].includes(k)))return fail('invalid_input')
+      input=emailInput(args.domain,args.selector)
+    }catch{return fail('invalid_input')}
+  }
   const raw = args?.domain
   if (
     typeof raw !== 'string' ||
     raw.length > 265 ||
-    Object.keys(args).length !== 1 ||
+    (!mail&&Object.keys(args).length !== 1) ||
     !/^(?:https?:\/\/)?[a-z0-9.-]+\/?$/i.test(raw)
   )
     return fail('invalid_input')
@@ -107,8 +121,8 @@ async function check(args, send, trace=false, seo=false) {
   try {
     const response = await send('https://www.sitehowl.com/api/check', {
       method: 'POST',
-      headers: { 'content-type': 'text/plain', ...(seo?{'x-sitehowl-seo':'1'}:{}), ...(trace?{'x-sitehowl-redirects':'1'}:{}) },
-      body: origin,
+      headers: { 'content-type': 'text/plain', ...(mail?{'x-sitehowl-email':'1'}:{}), ...(seo?{'x-sitehowl-seo':'1'}:{}), ...(trace?{'x-sitehowl-redirects':'1'}:{}) },
+      body: mail?JSON.stringify(args):origin,
       redirect: 'error',
       signal: AbortSignal.timeout(14000),
     })
@@ -125,6 +139,10 @@ async function check(args, send, trace=false, seo=false) {
         /redirect/.test(error)?'redirect':/timed out/i.test(error)?'timeout':'connection')
     }
     if (!response.ok) return fail('service')
+    if(mail){
+      const value=verifiedEmail(await response.json(),input)
+      return value?format(value,value.result==='inconclusive'):fail('malformed')
+    }
     if(seo){
       const value=verifiedSeo(await response.json(),origin)
       return value?format(value,value.result==='inconclusive'):fail('malformed')
@@ -165,7 +183,7 @@ export async function rpc(request, send = fetch) {
   if (request?.jsonrpc !== '2.0' || typeof method !== 'string')
     return error(-32600, 'Invalid request')
   if (id === undefined) return null
-  const info = { name: 'SiteHowl', version: '0.4.0' }
+  const info = { name: 'SiteHowl', version: '0.5.0' }
   const capabilities = { tools: {} }
   let result
   switch (method) {
@@ -183,11 +201,11 @@ export async function rpc(request, send = fetch) {
       result = {}
       break
     case 'tools/list':
-      result = { tools: [tool,traceTool,seoTool] }
+      result = { tools: [tool,traceTool,seoTool,emailTool] }
       break
     case 'tools/call':
-      if (![tool.name,traceTool.name,seoTool.name].includes(params?.name)) return error(-32602, 'Unknown tool')
-      result = await check(params.arguments, send, params.name===traceTool.name, params.name===seoTool.name)
+      if (![tool.name,traceTool.name,seoTool.name,emailTool.name].includes(params?.name)) return error(-32602, 'Unknown tool')
+      result = await check(params.arguments, send, params.name)
       break
     default:
       return error(-32601, 'Unknown method')

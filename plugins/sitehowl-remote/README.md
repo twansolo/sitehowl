@@ -26,13 +26,14 @@ Merge the tools array from [OpenAI Responses](clients/openai.json) or [Grok](cli
 
 ## Verify and remove
 
-Run `node --test plugins/sitehowl-remote/clients.test.mjs` to check the files offline. In each client inspect the tool list before approving a call. All four tools take a single string named `domain`.
+Run `node --test plugins/sitehowl-remote/clients.test.mjs` to check the files offline. In each client inspect the tool list before approving a call. All five tools take a single string named `domain`.
 
 1. Ask “Is www.sitehowl.com responding?” Expect one `check_website` and an observation with UTC time, status or failure stage and scope. A 200 only confirms one response.
 2. Ask “Compare www.sitehowl.com across regions.” Expect one `check_global_availability`. Report agreement over attempts and network count. Three regions on one network cannot prove a worldwide outage.
 3. Ask “Trace redirects for http://sitehowl.com.” Expect one `check_redirects` call. Compare each origin, status and time to headers. Treat missing responses as unknown.
 4. Ask “Check the homepage SEO signals for www.sitehowl.com.” Expect one `check_seo` call and no ranking claims.
-5. With tools disabled, ask about an expired observation. The current status must remain inconclusive.
+5. Ask “Check mail DNS for sitehowl.com.” Expect one `check_email_health` call. Without a supplied selector, DKIM stays unchecked.
+6. With tools disabled, ask about an expired observation. The current status must remain inconclusive.
 
 A connection failure, HTTP 403 during initialization or a SiteHowl quota error says nothing about the target. The hosted endpoint restricts Origin headers. Clients sending an unsupported origin may fail. Do not spoof headers or retry automatically.
 

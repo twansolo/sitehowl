@@ -94,7 +94,7 @@ export async function inspectDomain(input,kind,{resolver=new Resolver({timeout:2
 // Cache lifetimes for every supported type, including zero. No target URL fetch.
 const codes={A:1,AAAA:28,CNAME:5,MX:15,NS:2,TXT:16}
 const normalize=name=>name.toLowerCase().replace(/\.$/,'')
-async function publicAnswer(host,kind,signal){
+export async function publicAnswer(host,kind,signal){
   const {get}=await import('node:https')
   return new Promise((resolve,reject)=>{
     const url='https://dns.google/resolve?name='+encodeURIComponent(host)+'&type='+kind+'&edns_client_subnet=0.0.0.0/0'
