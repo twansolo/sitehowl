@@ -18,7 +18,7 @@ Run commands from a reviewed checkout of this repository. Merge only the SiteHow
 | [Kiro](https://kiro.dev/docs/mcp/configuration/) | Merge [remote.json](clients/remote.json) into `.kiro/settings/mcp.json`. |
 | [Codex](https://developers.openai.com/codex/mcp/) | Add [codex.toml](clients/codex.toml) to `~/.codex/config.toml`. Run `codex mcp list`. |
 | [ChatGPT](https://developers.openai.com/plugins/deploy/connect-chatgpt) and Claude with custom connectors | Add the URL above as a custom remote MCP connection with no authentication where allowed. |
-| [Mistral Studio](https://docs.mistral.ai/studio/connectors) and [Perplexity](https://docs.perplexity.ai/docs/resources/changelog) | Register the URL as a remote MCP connector if the project supports unauthenticated servers. Enable only the two tools below. |
+| [Mistral Studio](https://docs.mistral.ai/studio/connectors) and [Perplexity](https://docs.perplexity.ai/docs/resources/changelog) | Register the URL as a remote MCP connector if the project supports unauthenticated servers. Enable only the tools you need. |
 
 ## API integrations
 
@@ -26,11 +26,12 @@ Merge the tools array from [OpenAI Responses](clients/openai.json) or [Grok](cli
 
 ## Verify and remove
 
-Run `node --test plugins/sitehowl-remote/clients.test.mjs` to check the files offline. In each client inspect the tool list before approving a call. Both tools take a single string named `domain`.
+Run `node --test plugins/sitehowl-remote/clients.test.mjs` to check the files offline. In each client inspect the tool list before approving a call. All three tools take a single string named `domain`.
 
 1. Ask “Is www.sitehowl.com responding?” Expect one `check_website` and an observation with UTC time, status or failure stage and scope. A 200 only confirms one response.
 2. Ask “Compare www.sitehowl.com across regions.” Expect one `check_global_availability`. Report agreement over attempts and network count. Three regions on one network cannot prove a worldwide outage.
-3. With tools disabled, ask about an expired observation. The current status must remain inconclusive.
+3. Ask “Trace redirects for http://sitehowl.com.” Expect one `check_redirects` call. Compare each origin, status and time to headers. Treat missing responses as unknown.
+4. With tools disabled, ask about an expired observation. The current status must remain inconclusive.
 
 A connection failure, HTTP 403 during initialization or a SiteHowl quota error says nothing about the target. The hosted endpoint restricts Origin headers. Clients sending an unsupported origin may fail. Do not spoof headers or retry automatically.
 
@@ -38,7 +39,7 @@ To roll back, close the temporary Claude session, run `gemini extensions uninsta
 
 ## Release candidate 0.1.0
 
-This first remote release adds one homepage observation and an optional regional comparison. It does not schedule monitoring, measure browser load or access private networks. The local Codex plugin remains separate. See the [privacy policy](https://www.sitehowl.com/privacy). For installation support, [open an issue](https://github.com/twansolo/sitehowl/issues) with the client version and a sanitized error. Leave out domains, transcripts and credentials.
+The remote service provides homepage checks, regional comparisons and redirect traces. It does not schedule monitoring, measure browser load or access private networks. The local Codex plugin remains separate. See the [privacy policy](https://www.sitehowl.com/privacy). For installation support, [open an issue](https://github.com/twansolo/sitehowl/issues) with the client version and a sanitized error. Leave out domains, transcripts and credentials.
 
 For a reviewed checkout containing the catalog, run `claude plugin marketplace add "./"` from the repository root, then `claude plugin install sitehowl@sitehowl-tools`. Update the marketplace and plugin together. Uninstall with `claude plugin uninstall sitehowl@sitehowl-tools`. Remove the catalog only if no other plugin depends on it. Temporary local testing needs no marketplace installation.
 

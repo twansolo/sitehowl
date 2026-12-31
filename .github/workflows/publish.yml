@@ -47,7 +47,7 @@ jobs:
           EXPECTED: ${{ inputs.version }}
         run: |
           cd "$RUNNER_TEMP"
-          for delay in 0 5 10 20 40; do
+          for delay in 0 5 10 20 40 60 60 60 30; do
             sleep "$delay"
             if npm install --prefer-online --ignore-scripts --no-audit --no-fund --prefix ./verify "sitehowl@$EXPECTED"; then
               break

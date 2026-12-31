@@ -19,14 +19,15 @@
 Use Node.js 22 or later. Run [SiteHowl from npm](https://www.npmjs.com/package/sitehowl) without a global install.
 
 ```sh
-npx sitehowl@0.2.0 example.com
-npx sitehowl@0.2.0 health example.com
-npx sitehowl@0.2.0 dns example.com MX
-npx sitehowl@0.2.0 ssl example.com
-npx sitehowl@0.2.0 check example.com --json
+npx sitehowl@0.3.0 example.com
+npx sitehowl@0.3.0 health example.com
+npx sitehowl@0.3.0 dns example.com MX
+npx sitehowl@0.3.0 ssl example.com
+npx sitehowl@0.3.0 check example.com --json
+npx sitehowl@0.3.0 redirects http://sitehowl.com --json
 ```
 
-For a project, install with `npm install --save-dev --save-exact sitehowl@0.2.0` and commit the lockfile.
+For a project, install with `npm install --save-dev --save-exact sitehowl@0.3.0` and commit the lockfile.
 
 <details>
 <summary>Build and test from source</summary>
