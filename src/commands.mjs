@@ -1,4 +1,6 @@
 import { readFileSync } from 'node:fs'
+import { seo } from './seo.mjs'
+import { advice } from '../plugins/sitehowl/seo-report.mjs'
 import { check } from './check.mjs'
 import { diagnose, redirects } from './diagnose.mjs'
 import { healthReport } from './health.mjs'
@@ -9,6 +11,7 @@ const usage = `SiteHowl · Website diagnostics
 Usage: sitehowl [command] example.com [--json] [--no-color]
 
   check    HTTP response and time to headers (default)
+  seo URL  Page metadata, indexing signals, robots.txt and sitemap.xml
   redirects URL  Trace each response and time to headers
   health   Homepage, TLS, DNS and header presence
   dns      One record type, e.g. sitehowl dns example.com MX
@@ -20,7 +23,7 @@ Usage: sitehowl [command] example.com [--json] [--no-color]
 One location per check. DNS and health use Google Public DNS.
 Exit 0 for success, 1 for a negative or incomplete result, 2 for usage.`
 
-const probes = { check: diagnose, redirects, health: healthReport, dns: dnsSnapshot,
+const probes = { seo, check: diagnose, redirects, health: healthReport, dns: dnsSnapshot,
   ssl: host => inspectDomain(host, 'TLS'), legacy: check }
 
 function summarize(command, result, color) {
@@ -32,7 +35,16 @@ function summarize(command, result, color) {
       ' / ' + command.toUpperCase() + ' / single location',
     label
   ]
-  if (command === 'dns') {
+  if (command === 'seo') {
+    const r=result
+    const code=(n,stage)=>n===null?stage:'HTTP '+n
+    lines.push((r.finalOrigin??'No final origin')+' · '+code(r.status,r.failureStage)+' · '+r.verdict,
+      'Title characters '+(r.titleChars??'unknown')+' · Description characters '+(r.descriptionChars??'unknown'),
+      'Canonical '+r.canonical+' · Noindex '+r.indexing,
+      'robots.txt '+code(r.robotsStatus,r.robotsStage)+' · '+r.robots+' · Sitemap declared '+(r.sitemapDeclared??'unknown'),
+      'sitemap.xml '+code(r.sitemapStatus,r.sitemapStage)+' · '+r.sitemap,
+      r.elapsedMs+' ms total · Search indexing unverified',advice[r.nextAction])
+  } else if (command === 'dns') {
     lines.push(result.kind + ' · ' + result.outcome + ' · ' + result.records.length + ' shown',
       'Google Public DNS · ' + result.elapsedMs + ' ms')
     for (const row of result.records) lines.push(row.owner + '  ' + row.value + '  TTL ' + row.ttl + ' s')
@@ -79,7 +91,7 @@ export async function run(args, { tty = process.stdout.isTTY, env = process.env,
   if (args.length === 1 && ['-v','--version'].includes(args[0])) return { code: 0, output: version }
   const words = args.filter(a => !['--json','--no-color'].includes(a))
   const original = ['--health','--diagnostic'].includes(words[0])
-  const named = ['redirects','health','check','ssl','dns'].includes(words[0])
+  const named = ['seo','redirects','health','check','ssl','dns'].includes(words[0])
   const mode = original || named ? words.shift() : 'check'
   const command = mode === '--health' ? 'health' : mode === '--diagnostic' ? 'check' : mode
   const [input, type = 'A'] = words
@@ -94,7 +106,8 @@ export async function run(args, { tty = process.stdout.isTTY, env = process.env,
       return { code: data.status >= 200 && data.status < 300 ? 0 : 1, output: JSON.stringify(data) }
     }
     const data = command === 'dns' ? await probe.dns(input, type.toUpperCase()) : await probe[command](input)
-    const ok = command === 'redirects' ? data.http.successful :
+    const ok = command === 'seo' ? data.verdict==='observed' :
+      command === 'redirects' ? data.http.successful :
       command === 'health' ? data.http.successful && data.score !== null :
       command === 'ssl' ? data.outcome === 'verified' :
       command === 'dns' ? data.outcome === 'answer' && data.records.length > 0 : data.successful

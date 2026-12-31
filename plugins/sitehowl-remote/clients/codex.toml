@@ -1,3 +1,3 @@
 [mcp_servers.sitehowl]
 url = "https://www.sitehowl.com/mcp"
-enabled_tools = ["check_website","check_global_availability","check_redirects"]
+enabled_tools = ["check_website","check_global_availability","check_redirects","check_seo"]

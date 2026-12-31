@@ -19,15 +19,16 @@
 Use Node.js 22 or later. Run [SiteHowl from npm](https://www.npmjs.com/package/sitehowl) without a global install.
 
 ```sh
-npx sitehowl@0.3.0 example.com
-npx sitehowl@0.3.0 health example.com
-npx sitehowl@0.3.0 dns example.com MX
-npx sitehowl@0.3.0 ssl example.com
-npx sitehowl@0.3.0 check example.com --json
-npx sitehowl@0.3.0 redirects http://sitehowl.com --json
+npx sitehowl@0.4.0 example.com
+npx sitehowl@0.4.0 health example.com
+npx sitehowl@0.4.0 dns example.com MX
+npx sitehowl@0.4.0 ssl example.com
+npx sitehowl@0.4.0 check example.com --json
+npx sitehowl@0.4.0 seo https://www.sitehowl.com --json
+npx sitehowl@0.4.0 redirects http://sitehowl.com --json
 ```
 
-For a project, install with `npm install --save-dev --save-exact sitehowl@0.3.0` and commit the lockfile.
+For a project, install with `npm install --save-dev --save-exact sitehowl@0.4.0` and commit the lockfile.
 
 <details>
 <summary>Build and test from source</summary>
@@ -39,7 +40,7 @@ cd sitehowl
 npm ci
 npm test
 npm pack
-npm exec --package=./sitehowl-0.3.0.tgz --yes -- sitehowl --help
+npm exec --package=./sitehowl-0.4.0.tgz --yes -- sitehowl --help
 ```
 
 </details>
@@ -72,6 +73,7 @@ Open [the local dashboard](http://127.0.0.1:4747/). The sample runs without netw
 | Command | What it checks | Exit 0 |
 | --- | --- | --- |
 | `check URL` | Final status, redirects, HTTPS and time to headers | Final 2xx |
+| `seo URL` | Static HTML, robots.txt and sitemap.xml | All measured with no review item |
 | `redirects URL` | Each attempted origin, status and time to headers | Final 2xx |
 | `health DOMAIN` | Homepage, certificate, A and AAAA, five headers | Final 2xx and a numeric score |
 | `dns HOST [TYPE]` | A by default, or AAAA, CNAME, MX, NS, TXT with remaining TTL in seconds | At least one displayed answer |
@@ -246,3 +248,25 @@ It returns the diagnostic fields at the top level alongside version, hops and
 stop. For example, pass `{"domain":"http://example.com"}`. A tool error can
 retain partial hops. Never infer a final status from an intermediate response.
 Older client allowlists must opt into the additional tool.
+
+## SEO signals in 0.4.0
+
+Run `sitehowl seo https://www.sitehowl.com --json` or import `seo` from
+`sitehowl/seo`. MCP `check_seo` accepts a public homepage in `domain`.
+Only check authorized pages. Keep secrets out of URLs. The CLI accepts paths.
+One location requests the page and, after a 2xx, the final origin’s robots.txt
+and sitemap.xml. Each request follows up to five redirects with one shared
+10 second deadline. Read limits are 128 KiB for the page and 64 KiB per file.
+No scripts run. Declared sitemap and canonical destinations are never fetched.
+
+Version 1 returns origins, UTC timestamps, HTTP statuses or failure stages,
+total elapsedMs, titleChars and descriptionChars (Unicode code points),
+canonical relationship, noindex indicators, a wildcard root Disallow signal,
+sitemap declaration presence and the XML root at the default path.
+Unknown or null means insufficient evidence. Zero means no nonempty value
+was found in the inspected HTML head. The wildcard signal does not evaluate
+exceptions. A detected directive may be crawler-specific. A different canonical
+or a missing default sitemap may be intentional. XML root recognition does
+not validate entries. Search ranking and actual indexing remain unverified.
+Exit 0 means observed, 1 means review or partial, and 2 means invalid usage.
+Existing commands and their schemas are unchanged.

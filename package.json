@@ -1,6 +1,6 @@
 {
   "name": "sitehowl",
-  "version": "0.3.0",
+  "version": "0.4.0",
   "license": "MIT",
   "exports": {
     ".": "./src/check.mjs",
@@ -8,6 +8,7 @@
     "./regions": "./src/regions.mjs",
     "./diagnostic": "./src/diagnose.mjs",
     "./schema.json": "./schemas/diagnostic.schema.json",
+    "./seo": "./src/seo.mjs",
     "./health": "./src/health.mjs"
   },
   "bin": {
@@ -21,6 +22,7 @@
     "node": ">=22"
   },
   "dependencies": {
+    "htmlparser2": "10.0.0",
     "ipaddr.js": "^2.5.0"
   },
   "description": "Check HTTP responses, homepage health, DNS records and TLS certificates from one location.",
@@ -44,6 +46,7 @@
     "src/*.mjs",
     "schemas/diagnostic.schema.json",
     "plugins/sitehowl/diagnostic.mjs",
+    "plugins/sitehowl/seo-report.mjs",
     "CONTRIBUTING.md"
   ]
 }

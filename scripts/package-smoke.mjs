@@ -17,7 +17,7 @@ try {
   assert.equal(cli('--version'), archive.version)
   assert.match(cli('--help'), /sitehowl dns/)
   execFileSync(process.execPath, ['--input-type=module','-e',`
-    for (const path of ['', '/domain', '/diagnostic', '/regions', '/health']) await import('sitehowl' + path)
+    for (const path of ['', '/domain', '/diagnostic', '/regions', '/health','/seo']) await import('sitehowl' + path)
     import { createRequire } from 'node:module'
     createRequire(import.meta.url)('sitehowl/schema.json')
   `], { cwd })
