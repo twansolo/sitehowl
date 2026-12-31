@@ -55,3 +55,5 @@ jobs:
           done
           test "$(./verify/node_modules/.bin/sitehowl --version)" = "$EXPECTED"
           ./verify/node_modules/.bin/sitehowl redirects http://sitehowl.com --json
+          ./verify/node_modules/.bin/sitehowl seo https://www.sitehowl.com --json > seo.json || test "$?" = 1
+          node -e 'const r=require("./seo.json"); console.log(r); if(r.status!==200 || r.titleChars===null || !r.robotsStatus || !r.sitemapStatus)process.exit(1)'

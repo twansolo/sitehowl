@@ -1,3 +1,4 @@
+import { seoSchema, verifiedSeo } from './seo-report.mjs'
 import { diagnostic, diagnosticSchema } from './diagnostic.mjs'
 const tool = {
   name: 'check_website',
@@ -75,7 +76,12 @@ function traceResult(row, origin, fail) {
   const value=diagnostic({origin,stage,data,responseDate})
   return format({...value,version,hops:clean,stop},value.result==='inconclusive')
 }
-async function check(args, send, trace=false) {
+const seoTool={
+  ...tool,name:'check_seo',
+  description:'Check one authorized public homepage, robots.txt and sitemap.xml. Report metadata lengths, canonical relationship and observed noindex signals. No crawling or search index verification. Missing or partial evidence is inconclusive.',
+  outputSchema:{type:'object',oneOf:[seoSchema,diagnosticSchema]}
+}
+async function check(args, send, trace=false, seo=false) {
   let origin=null
   const fail = (stage,retry=null) => format({...diagnostic({origin,stage,retry}),
     ...(trace?{version:1,hops:[],stop:stage}:{})},true)
@@ -101,7 +107,7 @@ async function check(args, send, trace=false) {
   try {
     const response = await send('https://www.sitehowl.com/api/check', {
       method: 'POST',
-      headers: { 'content-type': 'text/plain', ...(trace?{'x-sitehowl-redirects':'1'}:{}) },
+      headers: { 'content-type': 'text/plain', ...(seo?{'x-sitehowl-seo':'1'}:{}), ...(trace?{'x-sitehowl-redirects':'1'}:{}) },
       body: origin,
       redirect: 'error',
       signal: AbortSignal.timeout(14000),
@@ -119,6 +125,10 @@ async function check(args, send, trace=false) {
         /redirect/.test(error)?'redirect':/timed out/i.test(error)?'timeout':'connection')
     }
     if (!response.ok) return fail('service')
+    if(seo){
+      const value=verifiedSeo(await response.json(),origin)
+      return value?format(value,value.result==='inconclusive'):fail('malformed')
+    }
     if(trace)return traceResult(await response.json(),origin,fail)
     const {
       status,
@@ -155,7 +165,7 @@ export async function rpc(request, send = fetch) {
   if (request?.jsonrpc !== '2.0' || typeof method !== 'string')
     return error(-32600, 'Invalid request')
   if (id === undefined) return null
-  const info = { name: 'SiteHowl', version: '0.3.0' }
+  const info = { name: 'SiteHowl', version: '0.4.0' }
   const capabilities = { tools: {} }
   let result
   switch (method) {
@@ -173,11 +183,11 @@ export async function rpc(request, send = fetch) {
       result = {}
       break
     case 'tools/list':
-      result = { tools: [tool,traceTool] }
+      result = { tools: [tool,traceTool,seoTool] }
       break
     case 'tools/call':
-      if (![tool.name,traceTool.name].includes(params?.name)) return error(-32602, 'Unknown tool')
-      result = await check(params.arguments, send, params.name===traceTool.name)
+      if (![tool.name,traceTool.name,seoTool.name].includes(params?.name)) return error(-32602, 'Unknown tool')
+      result = await check(params.arguments, send, params.name===traceTool.name, params.name===seoTool.name)
       break
     default:
       return error(-32601, 'Unknown method')

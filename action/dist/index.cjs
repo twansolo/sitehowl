@@ -864,7 +864,8 @@ function target(input, base) {
 function publicIPv4(address) {
   return (0, import_node_net.isIP)(address) === 4 && import_ipaddr.default.parse(address).range() === "unicast" && !address.startsWith("168.63.129.");
 }
-async function probe(url, signal) {
+async function pinnedGet(url, signal, consume) {
+  url = target(url.href);
   const addresses = await (0, import_promises.resolve4)(url.hostname);
   const address = addresses.find(publicIPv4);
   if (!address) throw Error("blocked");
@@ -878,15 +879,17 @@ async function probe(url, signal) {
       lookup: (_, opts, done) => done(null, address, 4),
       headers: { "User-Agent": "SiteHowl/0.1 (website availability check)" }
     }, (res) => {
-      resolve({
-        status: res.statusCode,
-        location: res.headers.location,
-        fields: ["strict-transport-security", "content-security-policy", "x-content-type-options", "referrer-policy", "permissions-policy"].map((k) => Boolean(res.headers[k]))
-      });
-      res.destroy();
+      Promise.resolve().then(() => consume(res)).then(resolve, reject).finally(() => res.destroy());
     });
     req.once("error", reject);
   });
+}
+function probe(url, signal) {
+  return pinnedGet(url, signal, (res) => ({
+    status: res.statusCode,
+    location: res.headers.location,
+    fields: ["strict-transport-security", "content-security-policy", "x-content-type-options", "referrer-policy", "permissions-policy"].map((k) => Boolean(res.headers[k]))
+  }));
 }
 async function check(input, request = probe) {
   return follow(input, request);
