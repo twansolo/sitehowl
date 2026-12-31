@@ -43,6 +43,10 @@ async function probe(url, signal) {
 }
 
 export async function check(input, request = probe) {
+  return follow(input, request)
+}
+
+export async function follow(input, request = probe, trace) {
   let url = target(input)
   const start = performance.now()
   const signal = AbortSignal.timeout(9000)
@@ -51,13 +55,29 @@ export async function check(input, request = probe) {
   const seen = new Set()
   for (let redirects = 0; redirects <= 5; redirects++) {
     url.hash = ''
-    if (seen.has(url.href)) throw Error('redirect')
+    if (seen.has(url.href)) {
+      if (trace) trace.stop = 'loop'
+      throw Error('redirect')
+    }
     seen.add(url.href)
+    const started = performance.now()
+    const hop = {origin:url.origin, status:null, timeToHeadersMs:null}
+    trace?.hops.push(hop)
     const {status, location} = await Promise.race([request(url, signal), timeout])
-    if (!location || ![301,302,303,307,308].includes(status))
+    hop.status = status
+    hop.timeToHeadersMs = Math.round(performance.now() - started)
+    const redirect = [301,302,303,307,308].includes(status)
+    if (trace && !location && redirect) trace.stop = 'missing_location'
+    if (!location || !redirect)
       return {host:url.hostname, status, redirects, https:url.protocol === 'https:', ms:Math.round(performance.now()-start)}
-    url = target(location, url)
+    try {
+      url = target(location, url)
+    } catch (error) {
+      if (trace) trace.stop = 'invalid_location'
+      throw error
+    }
   }
+  if (trace) trace.stop = 'limit'
   throw Error('redirect')
 }
 

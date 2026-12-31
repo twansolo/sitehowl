@@ -27,9 +27,58 @@ const hostPattern = /^(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]{2,63}$/i
 function format(value, isError = false) {
   return { structuredContent:value, content: [{ type: 'text', text: JSON.stringify(value) }], isError }
 }
-async function check(args, send) {
+const traceTool = {
+  ...tool, name:'check_redirects',
+  description:'Trace one authorized public homepage through up to five HTTP redirects. Each hop shows origin, status and milliseconds to headers. Paths are omitted. Report partial evidence and stop reason. One location only.',
+  outputSchema:{
+    ...diagnosticSchema,
+    required:[...diagnosticSchema.required,'version','hops','stop'],
+    properties:{...diagnosticSchema.properties,version:{type:'integer',enum:[1]},
+      stop:{type:['string','null']},
+      hops:{type:'array',maxItems:6,items:{type:'object',additionalProperties:false,
+        required:['origin','status','timeToHeadersMs'],properties:{
+          origin:{type:'string'},status:diagnosticSchema.properties.httpStatus,
+          timeToHeadersMs:diagnosticSchema.properties.timeToHeadersMs
+        }}}
+    }
+  }
+}
+
+// Rebuild the observation from allowlisted fields, including for partial responses.
+function traceResult(row, origin, fail) {
+  const {http,stop,hops,version}=row
+  const bad=()=>fail('malformed')
+  if(version!==1 || !Array.isArray(hops) || !hops.length || hops.length>6 ||
+    hops[0].origin!==origin || http.origin!==origin ||
+    ![null,'loop','limit','missing_location','invalid_location','dns','connection','timeout','tls','rejected'].includes(stop)) return bad()
+  const clean=[]
+  for(const {origin:name,status,timeToHeadersMs:ms} of hops){
+    if(typeof name!=='string'||!/^https?:\/\/[a-z0-9.-]+$/.test(name)||!hostPattern.test(new URL(name).hostname))return bad()
+    if(!(status===null&&ms===null)&&!(Number.isInteger(status)&&status>=100&&status<=599&&Number.isSafeInteger(ms)&&ms>=0))return bad()
+    clean.push({origin:name,status,timeToHeadersMs:ms})
+  }
+  const last=clean.at(-1)
+  const redirects=[301,302,303,307,308]
+  if(clean.slice(0,-1).some(h=>!redirects.includes(h.status)))return bad()
+  const stage=stop==='loop'||stop==='limit'?'redirect':stop==='invalid_location'?'rejected':
+    stop==='missing_location'?null:stop
+  if(stage!==http.failureStage)return bad()
+  const responseDate=http.checkedAt
+  if(!Number.isFinite(Date.parse(responseDate)))return bad()
+  let data
+  if(!stage){
+    if(last.status===null || http.httpStatus!==last.status || !Number.isSafeInteger(http.timeToHeadersMs) ||
+      http.timeToHeadersMs<0 || redirects.includes(last.status)!==(stop==='missing_location'))return bad()
+    data={host:new URL(last.origin).hostname,https:last.origin.startsWith('https:'),status:last.status,
+      redirects:clean.length-1,ms:http.timeToHeadersMs}
+  }else if(['loop','limit','invalid_location'].includes(stop)?!redirects.includes(last.status):last.status!==null)return bad()
+  const value=diagnostic({origin,stage,data,responseDate})
+  return format({...value,version,hops:clean,stop},value.result==='inconclusive')
+}
+async function check(args, send, trace=false) {
   let origin=null
-  const fail = (stage,retry=null) => format(diagnostic({origin,stage,retry}),true)
+  const fail = (stage,retry=null) => format({...diagnostic({origin,stage,retry}),
+    ...(trace?{version:1,hops:[],stop:stage}:{})},true)
   const raw = args?.domain
   if (
     typeof raw !== 'string' ||
@@ -52,7 +101,7 @@ async function check(args, send) {
   try {
     const response = await send('https://www.sitehowl.com/api/check', {
       method: 'POST',
-      headers: { 'content-type': 'text/plain' },
+      headers: { 'content-type': 'text/plain', ...(trace?{'x-sitehowl-redirects':'1'}:{}) },
       body: origin,
       redirect: 'error',
       signal: AbortSignal.timeout(14000),
@@ -70,6 +119,7 @@ async function check(args, send) {
         /redirect/.test(error)?'redirect':/timed out/i.test(error)?'timeout':'connection')
     }
     if (!response.ok) return fail('service')
+    if(trace)return traceResult(await response.json(),origin,fail)
     const {
       status,
       host: finalHost,
@@ -105,7 +155,7 @@ export async function rpc(request, send = fetch) {
   if (request?.jsonrpc !== '2.0' || typeof method !== 'string')
     return error(-32600, 'Invalid request')
   if (id === undefined) return null
-  const info = { name: 'SiteHowl', version: '0.2.0' }
+  const info = { name: 'SiteHowl', version: '0.3.0' }
   const capabilities = { tools: {} }
   let result
   switch (method) {
@@ -123,11 +173,11 @@ export async function rpc(request, send = fetch) {
       result = {}
       break
     case 'tools/list':
-      result = { tools: [tool] }
+      result = { tools: [tool,traceTool] }
       break
     case 'tools/call':
-      if (params?.name !== tool.name) return error(-32602, 'Unknown tool')
-      result = await check(params.arguments, send)
+      if (![tool.name,traceTool.name].includes(params?.name)) return error(-32602, 'Unknown tool')
+      result = await check(params.arguments, send, params.name===traceTool.name)
       break
     default:
       return error(-32601, 'Unknown method')

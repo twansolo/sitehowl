@@ -38,7 +38,7 @@ cd sitehowl
 npm ci
 npm test
 npm pack
-npm exec --package=./sitehowl-0.2.0.tgz --yes -- sitehowl --help
+npm exec --package=./sitehowl-0.3.0.tgz --yes -- sitehowl --help
 ```
 
 </details>
@@ -71,6 +71,7 @@ Open [the local dashboard](http://127.0.0.1:4747/). The sample runs without netw
 | Command | What it checks | Exit 0 |
 | --- | --- | --- |
 | `check URL` | Final status, redirects, HTTPS and time to headers | Final 2xx |
+| `redirects URL` | Each attempted origin, status and time to headers | Final 2xx |
 | `health DOMAIN` | Homepage, certificate, A and AAAA, five headers | Final 2xx and a numeric score |
 | `dns HOST [TYPE]` | A by default, or AAAA, CNAME, MX, NS, TXT with remaining TTL in seconds | At least one displayed answer |
 | `ssl HOST` | One public IPv4 endpoint on port 443, expiry and negotiated TLS version | Verified certificate, including short lifetimes |
@@ -125,7 +126,7 @@ The check_website tool accepts one domain string, defaulting to HTTPS. Six reque
 
 ## Reading an observation
 
-Version 0.2.0 adds [diagnostic schema 1.0.0](schemas/diagnostic.schema.json). MCP returns the same object as structuredContent and JSON text. The original successful response fields and the error result and reason fields remain available. Clients that reject additional fields must update. See the CLI field guide for terminal output changes.
+Version 0.2.0 adds [diagnostic schema 1.0.0](schemas/diagnostic.schema.json). The check_website MCP tool returns the same object as structuredContent and JSON text. The original successful response fields and the error result and reason fields remain available. Clients that reject additional fields must update. See the CLI field guide for terminal output changes.
 
 ~~~sh
 node cli.mjs --diagnostic https://example.com
@@ -219,3 +220,28 @@ Exit 0 requires a final 2xx and a numeric score, with no minimum score. Exit 1 m
 [README.art](https://readme.commit.press/repository?repo=twansolo%2Fsitehowl&art=summit&palette=custom-fef7e7-0a233b-fa6926-e8ab76-b85b39-763e37) turns commits on `main` into this mountain range. To see [SiteHowl’s theme](https://github.com/twansolo/sitehowl#art-everywhere-repo-v1=fef7e7.fef7e7.0a233b.bb410e.e8ab76.sans.8), enable **Follow published repository themes** in ART Everywhere.
 
 The checker is MIT licensed. SiteHowl branding and linked artwork are separate from the code license.
+
+## Redirect diagnostics
+
+Run `node cli.mjs redirects http://example.com --json` from source or import
+`redirects` from `sitehowl/diagnostic`. Omit `--json` for terminal output.
+One local probe follows up to five redirects within the existing nine-second
+deadline. A 301 followed by a 200 shows a successful response from the last
+origin. A 301 followed by a timeout leaves the final status unknown.
+
+Version 1 returns the standard single-probe diagnostic in `http` and ordered
+`hops` with `origin`, `status` and per-request `timeToHeadersMs`. This includes
+resolution and connection time. Missing headers leave both measurements null.
+Paths, query strings and raw Location values are omitted. Two different paths
+may display the same origin. The walker detects loops using the full URL
+without its fragment. The `stop` field is null on ordinary completion, or
+`loop`, `limit`, `missing_location`, `invalid_location` or the failure stage.
+A missing Location retains the observed 3xx. Exit 1 indicates an incomplete
+or non-2xx result and exit 2 indicates invalid input. Existing commands and
+the diagnostic schema are unchanged.
+
+The MCP tool `check_redirects` accepts a single domain or root HTTP(S) URL.
+It returns the diagnostic fields at the top level alongside version, hops and
+stop. For example, pass `{"domain":"http://example.com"}`. A tool error can
+retain partial hops. Never infer a final status from an intermediate response.
+Older client allowlists must opt into the additional tool.

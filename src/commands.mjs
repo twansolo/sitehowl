@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs'
 import { check } from './check.mjs'
-import { diagnose } from './diagnose.mjs'
+import { diagnose, redirects } from './diagnose.mjs'
 import { healthReport } from './health.mjs'
 import { dnsSnapshot, inspectDomain, recordTypes } from './domain.mjs'
 
@@ -9,6 +9,7 @@ const usage = `SiteHowl · Website diagnostics
 Usage: sitehowl [command] example.com [--json] [--no-color]
 
   check    HTTP response and time to headers (default)
+  redirects URL  Trace each response and time to headers
   health   Homepage, TLS, DNS and header presence
   dns      One record type, e.g. sitehowl dns example.com MX
            Types: ${recordTypes.join(', ')} (default A)
@@ -19,12 +20,12 @@ Usage: sitehowl [command] example.com [--json] [--no-color]
 One location per check. DNS and health use Google Public DNS.
 Exit 0 for success, 1 for a negative or incomplete result, 2 for usage.`
 
-const probes = { check: diagnose, health: healthReport, dns: dnsSnapshot,
+const probes = { check: diagnose, redirects, health: healthReport, dns: dnsSnapshot,
   ssl: host => inspectDomain(host, 'TLS'), legacy: check }
 
 function summarize(command, result, color) {
-  const http = command === 'health' ? result.http : result
-  const label = result.origin ?? result.host
+  const http = result.http ?? result
+  const label = result.origin ?? result.host ?? http.origin
   const title = ' SiteHowl '
   const lines = [
     (color ? '\x1b[48;2;250;105;38;38;2;16;31;48;1m' + title + '\x1b[0m' : title) +
@@ -45,6 +46,14 @@ function summarize(command, result, color) {
       if (result.daysRemaining < 14) lines.push('Check renewal now.')
     } else lines.push('Check the ' + result.stage + ' configuration and retry.')
   } else {
+    if (command === 'redirects') {
+      for (const [i, hop] of result.hops.entries()) {
+        const observation = hop.status === null ? 'No headers' :
+          'HTTP ' + hop.status + ' · ' + hop.timeToHeadersMs + ' ms to headers'
+        lines.push((i + 1) + '. ' + hop.origin + ' · ' + observation)
+      }
+      if (result.stop) lines.push('Stopped · ' + result.stop.replaceAll('_', ' '))
+    }
     if (command === 'health') lines.push(result.score === null ? 'Incomplete report' : 'Health ' + result.score + '/100')
     if (http.httpStatus !== null) {
       lines.push('HTTP ' + http.httpStatus + ' · ' + http.verdict + ' · ' + http.finalHost,
@@ -60,7 +69,7 @@ function summarize(command, result, color) {
       for (const [name, max, value] of result.parts) lines.push(name + '  ' + (value ?? '—') + '/' + max)
     }
   }
-  lines.push('Checked ' + (result.checkedAt ?? result.observedAt))
+  lines.push('Checked ' + (result.checkedAt ?? result.observedAt ?? http.checkedAt))
   return lines.join('\n')
 }
 
@@ -70,7 +79,7 @@ export async function run(args, { tty = process.stdout.isTTY, env = process.env,
   if (args.length === 1 && ['-v','--version'].includes(args[0])) return { code: 0, output: version }
   const words = args.filter(a => !['--json','--no-color'].includes(a))
   const original = ['--health','--diagnostic'].includes(words[0])
-  const named = ['health','check','ssl','dns'].includes(words[0])
+  const named = ['redirects','health','check','ssl','dns'].includes(words[0])
   const mode = original || named ? words.shift() : 'check'
   const command = mode === '--health' ? 'health' : mode === '--diagnostic' ? 'check' : mode
   const [input, type = 'A'] = words
@@ -85,7 +94,8 @@ export async function run(args, { tty = process.stdout.isTTY, env = process.env,
       return { code: data.status >= 200 && data.status < 300 ? 0 : 1, output: JSON.stringify(data) }
     }
     const data = command === 'dns' ? await probe.dns(input, type.toUpperCase()) : await probe[command](input)
-    const ok = command === 'health' ? data.http.successful && data.score !== null :
+    const ok = command === 'redirects' ? data.http.successful :
+      command === 'health' ? data.http.successful && data.score !== null :
       command === 'ssl' ? data.outcome === 'verified' :
       command === 'dns' ? data.outcome === 'answer' && data.records.length > 0 : data.successful
     const color = tty && env.NO_COLOR === undefined && env.TERM !== 'dumb' && !args.includes('--no-color')
