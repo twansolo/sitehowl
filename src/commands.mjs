@@ -1,3 +1,5 @@
+import { audit } from './audit.mjs'
+import { sectionStates } from '../plugins/sitehowl/audit-report.mjs'
 import { readFileSync } from 'node:fs'
 import { scan as ai } from './ai.mjs'
 import { aiAdvice } from '../plugins/sitehowl/ai-report.mjs'
@@ -14,6 +16,7 @@ const version = JSON.parse(readFileSync(new URL('../package.json', import.meta.u
 const usage = `SiteHowl · Website diagnostics
 Usage: sitehowl [command] example.com [--json] [--no-color]
 
+  audit DOMAIN  Unified website audit (HTTPS homepage, exact-host mail DNS)
   check    HTTP response and time to headers (default)
   ai DOMAIN  HTTPS homepage crawler rules and discovery files
   email DOMAIN [SELECTOR]  MX, SPF, DMARC and optional DKIM
@@ -29,7 +32,7 @@ Usage: sitehowl [command] example.com [--json] [--no-color]
 One location per check. Email, DNS and health use Google Public DNS.
 Exit 0 for success, 1 for a negative or incomplete result, 2 for usage.`
 
-const probes = { ai, email, seo, check: diagnose, redirects, health: healthReport, dns: dnsSnapshot,
+const probes = { audit, ai, email, seo, check: diagnose, redirects, health: healthReport, dns: dnsSnapshot,
   ssl: host => inspectDomain(host, 'TLS'), legacy: check }
 
 function summarize(command, result, color) {
@@ -41,7 +44,14 @@ function summarize(command, result, color) {
       ' / ' + command.toUpperCase() + ' / single location',
     label
   ]
-  if (command === 'ai') {
+  if (command === 'audit') {
+    lines.push(result.verdict+' · '+result.elapsedMs+' ms total')
+    for(const [name,state] of Object.entries(sectionStates(result.sections)))lines.push(name+' · '+state)
+    const h=result.sections.health
+    if(h)lines.push('HTTP '+(h.status??'unknown')+' · '+(h.toHeadersMs??'unknown')+' ms to headers · TLS '+h.tls+' · A '+h.a+' · AAAA '+h.aaaa)
+    lines.push('One location. Mail DNS is exact hostname; no DKIM selector. No overall grade, browser rendering, indexing or delivery verification.')
+    lines.push('Evidence expires '+result.expiresAt)
+  } else if (command === 'ai') {
     lines.push(result.elapsedMs+' ms · '+result.verdict)
     for(const [path,row] of Object.entries(result.files)){
       lines.push('/'+path+' · '+(row.status??'no response')+' · '+row.state)
@@ -112,7 +122,7 @@ export async function run(args, { tty = process.stdout.isTTY, env = process.env,
   if (args.length === 1 && ['-v','--version'].includes(args[0])) return { code: 0, output: version }
   const words = args.filter(a => !['--json','--no-color'].includes(a))
   const original = ['--health','--diagnostic'].includes(words[0])
-  const named = ['ai','email','seo','redirects','health','check','ssl','dns'].includes(words[0])
+  const named = ['audit','ai','email','seo','redirects','health','check','ssl','dns'].includes(words[0])
   const mode = original || named ? words.shift() : 'check'
   const command = mode === '--health' ? 'health' : mode === '--diagnostic' ? 'check' : mode
   const [input, type = 'A'] = words
@@ -128,7 +138,7 @@ export async function run(args, { tty = process.stdout.isTTY, env = process.env,
     }
     const data = command === 'email' ? await probe.email(input,words[1]) :
       command === 'dns' ? await probe.dns(input, type.toUpperCase()) : await probe[command](input)
-    const ok = ['seo','email','ai'].includes(command) ? data.verdict==='observed' :
+    const ok = ['audit','seo','email','ai'].includes(command) ? data.verdict==='observed' :
       command === 'redirects' ? data.http.successful :
       command === 'health' ? data.http.successful && data.score !== null :
       command === 'ssl' ? data.outcome === 'verified' :

@@ -11,7 +11,8 @@
     "./ai": "./src/ai.mjs",
     "./email": "./src/email.mjs",
     "./seo": "./src/seo.mjs",
-    "./health": "./src/health.mjs"
+    "./health": "./src/health.mjs",
+    "./audit": "./src/audit.mjs"
   },
   "bin": {
     "sitehowl": "./cli.mjs"
@@ -51,6 +52,7 @@
     "plugins/sitehowl/seo-report.mjs",
     "plugins/sitehowl/email-report.mjs",
     "plugins/sitehowl/ai-report.mjs",
-    "CONTRIBUTING.md"
+    "CONTRIBUTING.md",
+    "plugins/sitehowl/audit-report.mjs"
   ]
 }

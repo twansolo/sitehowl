@@ -1,3 +1,4 @@
+import {auditInputSchema,auditSchema,auditDomain,verifiedAudit} from './audit-report.mjs'
 import {aiInputSchema,aiSchema,aiDomain,verifiedAi} from './ai-report.mjs'
 import { emailSchema, emailInput, emailInputSchema, verifiedEmail } from './email-report.mjs'
 import { seoSchema, verifiedSeo } from './seo-report.mjs'
@@ -93,8 +94,12 @@ const emailTool={
   description:'Inspect public DNS for one authorized mail domain. MX, SPF and exact-domain DMARC, plus DKIM only with a supplied selector. Uses Google Public DNS. No messages sent. Never infer delivery or authentication from publication.',
   outputSchema:{type:'object',oneOf:[emailSchema,diagnosticSchema]}
 }
+const auditTool={...tool,name:'audit_website',inputSchema:auditInputSchema,
+ description:'Audit one authorized public HTTPS homepage and exact-host mail DNS from one location. Includes HTTP, redirects count, DNS addresses, TLS, security header presence, SEO, mail and AI discovery. No browser, global availability, delivery or indexing conclusions. No overall grade.',
+ outputSchema:{type:'object',oneOf:[auditSchema,diagnosticSchema]}}
 async function check(args, send, mode) {
   const trace=mode===traceTool.name,seo=mode===seoTool.name,mail=mode===emailTool.name,ai=mode===aiTool.name
+  const audit=mode===auditTool.name
   let input
   let origin=null
   const fail = (stage,retry=null) => format({...diagnostic({origin,stage,retry}),
@@ -105,7 +110,7 @@ async function check(args, send, mode) {
       input=emailInput(args.domain,args.selector)
     }catch{return fail('invalid_input')}
   }
-  if(ai){try{aiDomain(args?.domain)}catch{return fail('invalid_input')}}
+  if(ai||audit){try{(audit?auditDomain:aiDomain)(args?.domain)}catch{return fail('invalid_input')}}
   const raw = args?.domain
   if (
     typeof raw !== 'string' ||
@@ -128,8 +133,8 @@ async function check(args, send, mode) {
   try {
     const response = await send('https://www.sitehowl.com/api/check', {
       method: 'POST',
-      headers: { 'content-type': 'text/plain', ...(ai?{'x-sitehowl-ai':'1'}:{}), ...(mail?{'x-sitehowl-email':'1'}:{}), ...(seo?{'x-sitehowl-seo':'1'}:{}), ...(trace?{'x-sitehowl-redirects':'1'}:{}) },
-      body: ai?host:mail?JSON.stringify(args):origin,
+      headers: { 'content-type': 'text/plain', ...(audit?{'x-sitehowl-audit':'1'}:{}), ...(ai?{'x-sitehowl-ai':'1'}:{}), ...(mail?{'x-sitehowl-email':'1'}:{}), ...(seo?{'x-sitehowl-seo':'1'}:{}), ...(trace?{'x-sitehowl-redirects':'1'}:{}) },
+      body: ai||audit?host:mail?JSON.stringify(args):origin,
       redirect: 'error',
       signal: AbortSignal.timeout(14000),
     })
@@ -146,6 +151,10 @@ async function check(args, send, mode) {
         /redirect/.test(error)?'redirect':/timed out/i.test(error)?'timeout':'connection')
     }
     if (!response.ok) return fail('service')
+    if(audit){
+      const value=verifiedAudit(await response.json(),host)
+      return value?format(value,value.result==='inconclusive'):fail('malformed')
+    }
     if(ai){
       const value=verifiedAi(await response.json(),origin)
       return value?format(value,value.result==='inconclusive'):fail('malformed')
@@ -212,10 +221,10 @@ export async function rpc(request, send = fetch) {
       result = {}
       break
     case 'tools/list':
-      result = { tools: [tool,traceTool,seoTool,emailTool,aiTool] }
+      result = { tools: [tool,traceTool,seoTool,emailTool,aiTool,auditTool] }
       break
     case 'tools/call':
-      if (![tool.name,traceTool.name,seoTool.name,emailTool.name,aiTool.name].includes(params?.name)) return error(-32602, 'Unknown tool')
+      if (![tool.name,traceTool.name,seoTool.name,emailTool.name,aiTool.name,auditTool.name].includes(params?.name)) return error(-32602, 'Unknown tool')
       result = await check(params.arguments, send, params.name)
       break
     default:
