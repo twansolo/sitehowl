@@ -1,3 +1,4 @@
+import {aiInputSchema,aiSchema,aiDomain,verifiedAi} from './ai-report.mjs'
 import { emailSchema, emailInput, emailInputSchema, verifiedEmail } from './email-report.mjs'
 import { seoSchema, verifiedSeo } from './seo-report.mjs'
 import { diagnostic, diagnosticSchema } from './diagnostic.mjs'
@@ -82,13 +83,18 @@ const seoTool={
   description:'Check one authorized public homepage, robots.txt and sitemap.xml. Report metadata lengths, canonical relationship and observed noindex signals. No crawling or search index verification. Missing or partial evidence is inconclusive.',
   outputSchema:{type:'object',oneOf:[seoSchema,diagnosticSchema]}
 }
+const aiTool={
+  ...tool,name:'check_ai_readiness',inputSchema:aiInputSchema,
+  description:'Read four fixed HTTPS paths on one authorized public hostname. Report homepage robots rules and optional discovery hints. Never infer indexing, model use or actual crawler access.',
+  outputSchema:{type:'object',oneOf:[aiSchema,diagnosticSchema]}
+}
 const emailTool={
   ...tool,name:'check_email_health',inputSchema:emailInputSchema,
   description:'Inspect public DNS for one authorized mail domain. MX, SPF and exact-domain DMARC, plus DKIM only with a supplied selector. Uses Google Public DNS. No messages sent. Never infer delivery or authentication from publication.',
   outputSchema:{type:'object',oneOf:[emailSchema,diagnosticSchema]}
 }
 async function check(args, send, mode) {
-  const trace=mode===traceTool.name,seo=mode===seoTool.name,mail=mode===emailTool.name
+  const trace=mode===traceTool.name,seo=mode===seoTool.name,mail=mode===emailTool.name,ai=mode===aiTool.name
   let input
   let origin=null
   const fail = (stage,retry=null) => format({...diagnostic({origin,stage,retry}),
@@ -99,6 +105,7 @@ async function check(args, send, mode) {
       input=emailInput(args.domain,args.selector)
     }catch{return fail('invalid_input')}
   }
+  if(ai){try{aiDomain(args?.domain)}catch{return fail('invalid_input')}}
   const raw = args?.domain
   if (
     typeof raw !== 'string' ||
@@ -121,8 +128,8 @@ async function check(args, send, mode) {
   try {
     const response = await send('https://www.sitehowl.com/api/check', {
       method: 'POST',
-      headers: { 'content-type': 'text/plain', ...(mail?{'x-sitehowl-email':'1'}:{}), ...(seo?{'x-sitehowl-seo':'1'}:{}), ...(trace?{'x-sitehowl-redirects':'1'}:{}) },
-      body: mail?JSON.stringify(args):origin,
+      headers: { 'content-type': 'text/plain', ...(ai?{'x-sitehowl-ai':'1'}:{}), ...(mail?{'x-sitehowl-email':'1'}:{}), ...(seo?{'x-sitehowl-seo':'1'}:{}), ...(trace?{'x-sitehowl-redirects':'1'}:{}) },
+      body: ai?host:mail?JSON.stringify(args):origin,
       redirect: 'error',
       signal: AbortSignal.timeout(14000),
     })
@@ -139,6 +146,10 @@ async function check(args, send, mode) {
         /redirect/.test(error)?'redirect':/timed out/i.test(error)?'timeout':'connection')
     }
     if (!response.ok) return fail('service')
+    if(ai){
+      const value=verifiedAi(await response.json(),origin)
+      return value?format(value,value.result==='inconclusive'):fail('malformed')
+    }
     if(mail){
       const value=verifiedEmail(await response.json(),input)
       return value?format(value,value.result==='inconclusive'):fail('malformed')
@@ -183,7 +194,7 @@ export async function rpc(request, send = fetch) {
   if (request?.jsonrpc !== '2.0' || typeof method !== 'string')
     return error(-32600, 'Invalid request')
   if (id === undefined) return null
-  const info = { name: 'SiteHowl', version: '0.5.0' }
+  const info = { name: 'SiteHowl', version: '0.6.0' }
   const capabilities = { tools: {} }
   let result
   switch (method) {
@@ -201,10 +212,10 @@ export async function rpc(request, send = fetch) {
       result = {}
       break
     case 'tools/list':
-      result = { tools: [tool,traceTool,seoTool,emailTool] }
+      result = { tools: [tool,traceTool,seoTool,emailTool,aiTool] }
       break
     case 'tools/call':
-      if (![tool.name,traceTool.name,seoTool.name,emailTool.name].includes(params?.name)) return error(-32602, 'Unknown tool')
+      if (![tool.name,traceTool.name,seoTool.name,emailTool.name,aiTool.name].includes(params?.name)) return error(-32602, 'Unknown tool')
       result = await check(params.arguments, send, params.name)
       break
     default:

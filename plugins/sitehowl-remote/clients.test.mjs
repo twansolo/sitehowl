@@ -5,7 +5,7 @@ import { readFileSync } from 'node:fs'
 const read = path => readFileSync(new URL(path, import.meta.url), 'utf8')
 const json = path => JSON.parse(read(path))
 const url = 'https://www.sitehowl.com/mcp'
-const tools = ['check_website', 'check_global_availability','check_redirects','check_seo','check_email_health']
+const tools = ['check_website', 'check_global_availability','check_redirects','check_seo','check_email_health','check_ai_readiness']
 const http = { type: 'http', url }
 
 test('plugins share one hosted endpoint and matching guidance', () => {

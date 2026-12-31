@@ -1,4 +1,6 @@
 import { readFileSync } from 'node:fs'
+import { scan as ai } from './ai.mjs'
+import { aiAdvice } from '../plugins/sitehowl/ai-report.mjs'
 import { email } from './email.mjs'
 import { emailAdvice } from '../plugins/sitehowl/email-report.mjs'
 import { seo } from './seo.mjs'
@@ -13,6 +15,7 @@ const usage = `SiteHowl · Website diagnostics
 Usage: sitehowl [command] example.com [--json] [--no-color]
 
   check    HTTP response and time to headers (default)
+  ai DOMAIN  HTTPS homepage crawler rules and discovery files
   email DOMAIN [SELECTOR]  MX, SPF, DMARC and optional DKIM
   seo URL  Page metadata, indexing signals, robots.txt and sitemap.xml
   redirects URL  Trace each response and time to headers
@@ -26,7 +29,7 @@ Usage: sitehowl [command] example.com [--json] [--no-color]
 One location per check. Email, DNS and health use Google Public DNS.
 Exit 0 for success, 1 for a negative or incomplete result, 2 for usage.`
 
-const probes = { email, seo, check: diagnose, redirects, health: healthReport, dns: dnsSnapshot,
+const probes = { ai, email, seo, check: diagnose, redirects, health: healthReport, dns: dnsSnapshot,
   ssl: host => inspectDomain(host, 'TLS'), legacy: check }
 
 function summarize(command, result, color) {
@@ -38,7 +41,15 @@ function summarize(command, result, color) {
       ' / ' + command.toUpperCase() + ' / single location',
     label
   ]
-  if (command === 'email') {
+  if (command === 'ai') {
+    lines.push(result.elapsedMs+' ms · '+result.verdict)
+    for(const [path,row] of Object.entries(result.files)){
+      lines.push('/'+path+' · '+(row.status??'no response')+' · '+row.state)
+      for(const [bot,rule] of Object.entries(row.rules||{}))lines.push('  '+bot+' / '+rule)
+      if(row.mcpPost)lines.push('  POST /mcp declared')
+    }
+    lines.push(aiAdvice[result.nextAction],'Homepage rules only. Access and indexing remain unverified.')
+  } else if (command === 'email') {
     const r=result
     lines.push('Google Public DNS · '+r.queries+' queries · '+r.elapsedMs+' ms · '+r.verdict,
       'MX '+r.mx+(r.mxCount===null?'':' · '+r.mxCount+' mail exchangers'),
@@ -101,7 +112,7 @@ export async function run(args, { tty = process.stdout.isTTY, env = process.env,
   if (args.length === 1 && ['-v','--version'].includes(args[0])) return { code: 0, output: version }
   const words = args.filter(a => !['--json','--no-color'].includes(a))
   const original = ['--health','--diagnostic'].includes(words[0])
-  const named = ['email','seo','redirects','health','check','ssl','dns'].includes(words[0])
+  const named = ['ai','email','seo','redirects','health','check','ssl','dns'].includes(words[0])
   const mode = original || named ? words.shift() : 'check'
   const command = mode === '--health' ? 'health' : mode === '--diagnostic' ? 'check' : mode
   const [input, type = 'A'] = words
@@ -117,7 +128,7 @@ export async function run(args, { tty = process.stdout.isTTY, env = process.env,
     }
     const data = command === 'email' ? await probe.email(input,words[1]) :
       command === 'dns' ? await probe.dns(input, type.toUpperCase()) : await probe[command](input)
-    const ok = ['seo','email'].includes(command) ? data.verdict==='observed' :
+    const ok = ['seo','email','ai'].includes(command) ? data.verdict==='observed' :
       command === 'redirects' ? data.http.successful :
       command === 'health' ? data.http.successful && data.score !== null :
       command === 'ssl' ? data.outcome === 'verified' :
@@ -126,7 +137,7 @@ export async function run(args, { tty = process.stdout.isTTY, env = process.env,
     const code = !original && data.failureStage === 'invalid_input' ? 2 : ok ? 0 : 1
     return { code, output: json ? JSON.stringify(data) : summarize(command, data, color) }
   } catch (error) {
-    if (!legacy && error.message === 'invalid') return fail(command==='email'?'Expected a public domain and optional DKIM selector.':'Expected a public domain or homepage origin.')
+    if (!legacy && error.message === 'invalid') return fail(command==='ai'?'Expected a bare public hostname.':command==='email'?'Expected a public domain and optional DKIM selector.':'Expected a public domain or homepage origin.')
     return { code: 1, stderr: true, output: legacy ? 'Check failed: ' + (error.code || error.message) : 'Check failed.' }
   }
 }

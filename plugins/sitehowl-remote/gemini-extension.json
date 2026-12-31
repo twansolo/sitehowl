@@ -8,7 +8,7 @@
       "httpUrl": "https://www.sitehowl.com/mcp",
       "includeTools": [
         "check_website",
-        "check_global_availability","check_redirects","check_seo","check_email_health"
+        "check_global_availability","check_redirects","check_seo","check_email_health","check_ai_readiness"
       ]
     }
   }
