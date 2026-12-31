@@ -57,3 +57,5 @@ jobs:
           ./verify/node_modules/.bin/sitehowl redirects http://sitehowl.com --json
           ./verify/node_modules/.bin/sitehowl seo https://www.sitehowl.com --json > seo.json || test "$?" = 1
           node -e 'const r=require("./seo.json"); console.log(r); if(r.status!==200 || r.titleChars===null || !r.robotsStatus || !r.sitemapStatus)process.exit(1)'
+          ./verify/node_modules/.bin/sitehowl email sitehowl.com --json > mail.json || test "$?" = 1
+          node -e 'const r=require("./mail.json"); console.log(r); if(r.domain!=="sitehowl.com" || r.queries!==3 || r.dkim!=="not_checked" || r.result!=="observed")process.exit(1)'

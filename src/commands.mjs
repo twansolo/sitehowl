@@ -1,4 +1,6 @@
 import { readFileSync } from 'node:fs'
+import { email } from './email.mjs'
+import { emailAdvice } from '../plugins/sitehowl/email-report.mjs'
 import { seo } from './seo.mjs'
 import { advice } from '../plugins/sitehowl/seo-report.mjs'
 import { check } from './check.mjs'
@@ -11,6 +13,7 @@ const usage = `SiteHowl · Website diagnostics
 Usage: sitehowl [command] example.com [--json] [--no-color]
 
   check    HTTP response and time to headers (default)
+  email DOMAIN [SELECTOR]  MX, SPF, DMARC and optional DKIM
   seo URL  Page metadata, indexing signals, robots.txt and sitemap.xml
   redirects URL  Trace each response and time to headers
   health   Homepage, TLS, DNS and header presence
@@ -20,22 +23,29 @@ Usage: sitehowl [command] example.com [--json] [--no-color]
   --health, --diagnostic   Original JSON modes
   --version, --help
 
-One location per check. DNS and health use Google Public DNS.
+One location per check. Email, DNS and health use Google Public DNS.
 Exit 0 for success, 1 for a negative or incomplete result, 2 for usage.`
 
-const probes = { seo, check: diagnose, redirects, health: healthReport, dns: dnsSnapshot,
+const probes = { email, seo, check: diagnose, redirects, health: healthReport, dns: dnsSnapshot,
   ssl: host => inspectDomain(host, 'TLS'), legacy: check }
 
 function summarize(command, result, color) {
   const http = result.http ?? result
-  const label = result.origin ?? result.host ?? http.origin
+  const label = result.domain ?? result.origin ?? result.host ?? http.origin
   const title = ' SiteHowl '
   const lines = [
     (color ? '\x1b[48;2;250;105;38;38;2;16;31;48;1m' + title + '\x1b[0m' : title) +
       ' / ' + command.toUpperCase() + ' / single location',
     label
   ]
-  if (command === 'seo') {
+  if (command === 'email') {
+    const r=result
+    lines.push('Google Public DNS · '+r.queries+' queries · '+r.elapsedMs+' ms · '+r.verdict,
+      'MX '+r.mx+(r.mxCount===null?'':' · '+r.mxCount+' mail exchangers'),
+      'SPF '+r.spf+' · '+r.spfAll,'DMARC '+r.dmarc+' · exact domain',
+      r.selector?'DKIM '+r.selector+' · '+r.dkim:'DKIM not checked · selector not supplied',
+      emailAdvice[r.nextAction],'DNS only. Delivery and message authentication remain unverified.')
+  } else if (command === 'seo') {
     const r=result
     const code=(n,stage)=>n===null?stage:'HTTP '+n
     lines.push((r.finalOrigin??'No final origin')+' · '+code(r.status,r.failureStage)+' · '+r.verdict,
@@ -91,12 +101,12 @@ export async function run(args, { tty = process.stdout.isTTY, env = process.env,
   if (args.length === 1 && ['-v','--version'].includes(args[0])) return { code: 0, output: version }
   const words = args.filter(a => !['--json','--no-color'].includes(a))
   const original = ['--health','--diagnostic'].includes(words[0])
-  const named = ['seo','redirects','health','check','ssl','dns'].includes(words[0])
+  const named = ['email','seo','redirects','health','check','ssl','dns'].includes(words[0])
   const mode = original || named ? words.shift() : 'check'
   const command = mode === '--health' ? 'health' : mode === '--diagnostic' ? 'check' : mode
   const [input, type = 'A'] = words
-  if (!input || input.startsWith('-') || words.length > (command === 'dns' ? 2 : 1) ||
-      !recordTypes.includes(type.toUpperCase())) return fail(usage)
+  if (!input || input.startsWith('-') || words.length > (['dns','email'].includes(command) ? 2 : 1) ||
+      (command!=='email'&&!recordTypes.includes(type.toUpperCase()))) return fail(usage)
   const json = args.includes('--json') || original
   const legacy = !named && !json && !tty
   if (['dns','ssl'].includes(command) && !/^[a-z0-9.-]+$/i.test(input)) return fail('Expected a public hostname.')
@@ -105,8 +115,9 @@ export async function run(args, { tty = process.stdout.isTTY, env = process.env,
       const data = await probe.legacy(input)
       return { code: data.status >= 200 && data.status < 300 ? 0 : 1, output: JSON.stringify(data) }
     }
-    const data = command === 'dns' ? await probe.dns(input, type.toUpperCase()) : await probe[command](input)
-    const ok = command === 'seo' ? data.verdict==='observed' :
+    const data = command === 'email' ? await probe.email(input,words[1]) :
+      command === 'dns' ? await probe.dns(input, type.toUpperCase()) : await probe[command](input)
+    const ok = ['seo','email'].includes(command) ? data.verdict==='observed' :
       command === 'redirects' ? data.http.successful :
       command === 'health' ? data.http.successful && data.score !== null :
       command === 'ssl' ? data.outcome === 'verified' :
@@ -115,7 +126,7 @@ export async function run(args, { tty = process.stdout.isTTY, env = process.env,
     const code = !original && data.failureStage === 'invalid_input' ? 2 : ok ? 0 : 1
     return { code, output: json ? JSON.stringify(data) : summarize(command, data, color) }
   } catch (error) {
-    if (!legacy && error.message === 'invalid') return fail('Expected a public domain or homepage origin.')
+    if (!legacy && error.message === 'invalid') return fail(command==='email'?'Expected a public domain and optional DKIM selector.':'Expected a public domain or homepage origin.')
     return { code: 1, stderr: true, output: legacy ? 'Check failed: ' + (error.code || error.message) : 'Check failed.' }
   }
 }

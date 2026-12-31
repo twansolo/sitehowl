@@ -19,16 +19,17 @@
 Use Node.js 22 or later. Run [SiteHowl from npm](https://www.npmjs.com/package/sitehowl) without a global install.
 
 ```sh
-npx sitehowl@0.4.0 example.com
-npx sitehowl@0.4.0 health example.com
-npx sitehowl@0.4.0 dns example.com MX
-npx sitehowl@0.4.0 ssl example.com
-npx sitehowl@0.4.0 check example.com --json
-npx sitehowl@0.4.0 seo https://www.sitehowl.com --json
-npx sitehowl@0.4.0 redirects http://sitehowl.com --json
+npx sitehowl@0.5.0 example.com
+npx sitehowl@0.5.0 health example.com
+npx sitehowl@0.5.0 dns example.com MX
+npx sitehowl@0.5.0 ssl example.com
+npx sitehowl@0.5.0 check example.com --json
+npx sitehowl@0.5.0 email sitehowl.com --json
+npx sitehowl@0.5.0 seo https://www.sitehowl.com --json
+npx sitehowl@0.5.0 redirects http://sitehowl.com --json
 ```
 
-For a project, install with `npm install --save-dev --save-exact sitehowl@0.4.0` and commit the lockfile.
+For a project, install with `npm install --save-dev --save-exact sitehowl@0.5.0` and commit the lockfile.
 
 <details>
 <summary>Build and test from source</summary>
@@ -40,7 +41,7 @@ cd sitehowl
 npm ci
 npm test
 npm pack
-npm exec --package=./sitehowl-0.4.0.tgz --yes -- sitehowl --help
+npm exec --package=./sitehowl-0.5.0.tgz --yes -- sitehowl --help
 ```
 
 </details>
@@ -73,6 +74,7 @@ Open [the local dashboard](http://127.0.0.1:4747/). The sample runs without netw
 | Command | What it checks | Exit 0 |
 | --- | --- | --- |
 | `check URL` | Final status, redirects, HTTPS and time to headers | Final 2xx |
+| `email DOMAIN [SELECTOR]` | Public mail DNS via Google Public DNS | All requested signals observed without a review item |
 | `seo URL` | Static HTML, robots.txt and sitemap.xml | All measured with no review item |
 | `redirects URL` | Each attempted origin, status and time to headers | Final 2xx |
 | `health DOMAIN` | Homepage, certificate, A and AAAA, five headers | Final 2xx and a numeric score |
@@ -270,3 +272,23 @@ or a missing default sitemap may be intentional. XML root recognition does
 not validate entries. Search ranking and actual indexing remain unverified.
 Exit 0 means observed, 1 means review or partial, and 2 means invalid usage.
 Existing commands and their schemas are unchanged.
+
+## Email health in 0.5.0
+
+Run `sitehowl email sitehowl.com --json` or import `email` from `sitehowl/email`.
+For DKIM supply the known selector as a second argument. The MCP tool
+`check_email_health` takes `{"domain":"sitehowl.com"}` with an optional
+`selector` string. Use an authorized public domain. Never send a mailbox or
+message. Google Public DNS receives the queried names. Three parallel questions
+cover MX, SPF and exact-domain DMARC. An explicit selector adds one DKIM TXT
+question. Each response is capped at 64 KiB and all share a five-second deadline.
+
+Version 1 reports domain, optional selector, UTC timestamps, total elapsedMs,
+query count, MX count and publication, the first SPF all mechanism, exact
+DMARC p policy and selected DKIM p presence. A null MX declines mail. Missing
+MX alone cannot establish delivery failure. A missing child DMARC record does
+not rule out an inherited policy. No selector means no DKIM lookup. No raw
+record contents are returned. These are publication signals only. No SMTP,
+message authentication, SPF expansion, policy inheritance or key validation.
+Exit 0 means observed, 1 means review, partial or inconclusive, and 2 means
+invalid input. Existing commands retain their contracts.
