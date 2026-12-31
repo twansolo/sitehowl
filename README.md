@@ -313,3 +313,23 @@ The llms.txt heading, OpenAPI 3 paths and agent card name and skills are
 discovery hints. They cannot establish indexing, training, citations,
 actual bot access, protocol compliance or endpoint health.
 Prior commands are unchanged. Pin sitehowl@0.5.0 to roll back.
+
+## Unified website audit (unreleased · Phase 8.4)
+
+From a source checkout, run `node cli.mjs audit example.com --json` or
+import `audit` from `sitehowl/audit`. The proposed hosted MCP tool is
+`audit_website` with `{"domain":"example.com"}`. Enter one authorized
+canonical public hostname (HTTPS assumed). Mail DNS is checked at that
+exact hostname; use the separate email command for the actual mail domain
+or a known DKIM selector.
+
+Version 1 combines the existing homepage/DNS/TLS/header evidence, SEO,
+email and AI reports. Four bounded checks run concurrently; no browser,
+crawling, monitoring, retry, raw DNS values or certificate names.
+A single location cannot confirm a global outage, indexing, mail delivery
+or overall security. HTTP timings end at headers. The audit expires 30
+seconds after it starts; retain timestamps when quoting past results.
+Null sections mean evidence was unavailable. Exit 0 means all four
+sections were observed without review findings; exit 1 covers review,
+partial or inconclusive evidence; exit 2 is invalid input. No combined
+grade. Prior commands retain their contracts.
