@@ -2,6 +2,10 @@ name: Publish SiteHowl CLI
 on:
   workflow_dispatch:
     inputs:
+      publish:
+        description: Publish before verifying (leave unchecked for verification only)
+        type: boolean
+        default: false
       version:
         description: Exact package version on main
         required: true
@@ -36,12 +40,18 @@ jobs:
           node cli.mjs redirects http://sitehowl.com --json
           npm pack --ignore-scripts
       - name: Publish tested package with OIDC
+        if: inputs.publish
         run: npm publish sitehowl-*.tgz --ignore-scripts --provenance --access public
       - name: Verify registry install
         env:
           EXPECTED: ${{ inputs.version }}
         run: |
           cd "$RUNNER_TEMP"
-          npm install --ignore-scripts --no-audit --no-fund --prefix ./verify "sitehowl@$EXPECTED"
+          for delay in 0 5 10 20 40; do
+            sleep "$delay"
+            if npm install --prefer-online --ignore-scripts --no-audit --no-fund --prefix ./verify "sitehowl@$EXPECTED"; then
+              break
+            fi
+          done
           test "$(./verify/node_modules/.bin/sitehowl --version)" = "$EXPECTED"
           ./verify/node_modules/.bin/sitehowl redirects http://sitehowl.com --json
