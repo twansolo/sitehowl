@@ -292,3 +292,24 @@ record contents are returned. These are publication signals only. No SMTP,
 message authentication, SPF expansion, policy inheritance or key validation.
 Exit 0 means observed, 1 means review, partial or inconclusive, and 2 means
 invalid input. Existing commands retain their contracts.
+
+## AI readiness · 0.6.0
+
+Run `npx sitehowl@0.6.0 ai www.sitehowl.com --json` or import `scan` from
+`sitehowl/ai`. MCP clients can call `check_ai_readiness` with
+`{"domain":"www.sitehowl.com"}`. Use an authorized bare public hostname.
+Choose the canonical host. Four HTTPS GETs run from one location with a
+shared seven-second deadline and a 64 KiB limit per file. No redirects,
+linked resources or discovered endpoints are followed.
+
+Version 1 reports UTC checkedAt and expiresAt (30 seconds), elapsedMs,
+origin, scope, per-file HTTP status (null on network failure), findings,
+verdict, result and nextAction. Exit 0 means observed, 1 means review,
+partial or inconclusive, and 2 signals invalid input. Missing optional
+files are observations. A redirect or denial leaves the content unknown.
+The robots.txt parser compares common rules for / only, including repeated
+groups and wildcard fallback. Unsupported syntax can leave rules unknown.
+The llms.txt heading, OpenAPI 3 paths and agent card name and skills are
+discovery hints. They cannot establish indexing, training, citations,
+actual bot access, protocol compliance or endpoint health.
+Prior commands are unchanged. Pin sitehowl@0.5.0 to roll back.

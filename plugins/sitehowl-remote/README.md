@@ -46,3 +46,5 @@ The remote service provides homepage checks, regional comparisons and redirect t
 For a reviewed checkout containing the catalog, run `claude plugin marketplace add "./"` from the repository root, then `claude plugin install sitehowl@sitehowl-tools`. Update the marketplace and plugin together. Uninstall with `claude plugin uninstall sitehowl@sitehowl-tools`. Remove the catalog only if no other plugin depends on it. Temporary local testing needs no marketplace installation.
 
 For Cursor CLI, try `agent --plugin-dir ./plugins/sitehowl-remote` in a fresh session. Inspect the tool source before approving a call. A separate MCP entry can mask a broken plugin. For a linked Gemini extension or local Cursor plugin, switch to the reviewed version and restart. Revert to the prior checkout to undo an update.
+
+For AI readiness call check_ai_readiness once with a bare domain. Report homepage rules separately from optional discovery hints. Never claim actual crawler access or indexing.

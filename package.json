@@ -1,6 +1,6 @@
 {
   "name": "sitehowl",
-  "version": "0.5.0",
+  "version": "0.6.0",
   "license": "MIT",
   "exports": {
     ".": "./src/check.mjs",
@@ -8,6 +8,7 @@
     "./regions": "./src/regions.mjs",
     "./diagnostic": "./src/diagnose.mjs",
     "./schema.json": "./schemas/diagnostic.schema.json",
+    "./ai": "./src/ai.mjs",
     "./email": "./src/email.mjs",
     "./seo": "./src/seo.mjs",
     "./health": "./src/health.mjs"
@@ -49,6 +50,7 @@
     "plugins/sitehowl/diagnostic.mjs",
     "plugins/sitehowl/seo-report.mjs",
     "plugins/sitehowl/email-report.mjs",
+    "plugins/sitehowl/ai-report.mjs",
     "CONTRIBUTING.md"
   ]
 }

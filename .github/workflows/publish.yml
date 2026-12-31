@@ -59,3 +59,5 @@ jobs:
           node -e 'const r=require("./seo.json"); console.log(r); if(r.status!==200 || r.titleChars===null || !r.robotsStatus || !r.sitemapStatus)process.exit(1)'
           ./verify/node_modules/.bin/sitehowl email sitehowl.com --json > mail.json || test "$?" = 1
           node -e 'const r=require("./mail.json"); console.log(r); if(r.domain!=="sitehowl.com" || r.queries!==3 || r.dkim!=="not_checked" || r.result!=="observed")process.exit(1)'
+          ./verify/node_modules/.bin/sitehowl ai www.sitehowl.com --json > ai.json || test "$?" = 1
+          node -e 'const r=require("./ai.json"); console.log(r); if(r.files["robots.txt"].status!==200 || !r.files["openapi.json"].mcpPost)process.exit(1)'
