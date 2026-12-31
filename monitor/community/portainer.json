@@ -1,0 +1,23 @@
+{
+  "version": "3",
+  "templates": [
+    {
+      "type": 3,
+      "title": "SiteHowl Site Watch",
+      "description": "Public homepage history and TLS expiry warnings on one Docker host. Loopback only. Use an SSH tunnel for remote access.",
+      "categories": ["Monitoring"],
+      "platform": "linux",
+      "repository": {
+        "url": "https://github.com/twansolo/sitehowl",
+        "stackfile": "monitor/community/compose.yaml"
+      },
+      "env": [
+        {"name":"DEMO","label":"Use sample data (true or false)","default":"true"},
+        {"name":"SITES","label":"Authorized public hostnames, comma separated","default":""},
+        {"name":"PORT","label":"Loopback port","default":"4747"},
+        {"name":"INTERVAL_SECONDS","label":"Minimum seconds between checks","default":"300"},
+        {"name":"PAUSED","label":"Pause checks (true or false)","default":"false"}
+      ]
+    }
+  ]
+}

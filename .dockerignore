@@ -1,5 +1,6 @@
 **
 !Dockerfile
+!LICENSE
 !package.json
 !package-lock.json
 !src/
@@ -16,7 +17,11 @@ plugins/sitehowl/*
 monitor/*
 !monitor/package*.json
 !monitor/server.mjs
+!monitor/brand.mjs
 !monitor/store.mjs
 !monitor/view.mjs
 !monitor/worker.mjs
 !monitor/style.css
+!monitor/community/
+monitor/community/*
+!monitor/community/RELEASE.md

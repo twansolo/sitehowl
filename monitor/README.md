@@ -2,11 +2,17 @@
 
 Check your public homepages from one Docker host. Keep 30 days of response history and see which certificates need attention. The dashboard runs without a SiteHowl account, cloud database or analytics. Your instance makes its own requests.
 
-![Site Watch sample dashboard showing a certificate renewal warning and hourly checks](preview.png)
+## Dashboard identity
+
+Docker builds fetch three checksum-pinned display assets from www.sitehowl.com. The dashboard serves the wordmark and icons locally. Opening it makes no third-party requests. For a source-only build set SITEHOWL_BRANDING=false before building. Local Node development uses the text header and a pulse favicon unless you explicitly run `node monitor/brand.mjs` to install the rendered marks in the ignored local directory. Keep those assets out of source control.
+
+The Howl Pulse animates briefly on page entry. A demo, a paused dashboard or history without a fresh check gets a single decorative sweep. Fresh 5xx observations show amber, transport failures have a broken contour and uncertain results fade. Two steady sweeps require fresh 2xx responses from all configured sites. The animation never triggers a probe. Reduced motion keeps the static contour and all findings visible.
+
+[Use the prebuilt Linux amd64 or arm64 image, Portainer stack or Unraid template](community/README.md). The following instructions cover building from source.
 
 ## Try the offline demo
 
-From the repository root with Docker Compose v2, run the following command. The build downloads Node and npm dependencies. Once running, the demo uses synthetic observations in memory and sends no probes or alerts.
+From the repository root with Docker Compose v2, run the following command. The build downloads Node, npm dependencies and the display assets. Once running, the demo uses synthetic observations in memory and sends no probes or alerts.
 
 ```sh
 DEMO=true docker compose up -d --build --wait

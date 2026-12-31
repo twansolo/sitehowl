@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Container version="2">
+  <Name>SiteHowl</Name>
+  <Repository>ghcr.io/twansolo/sitehowl-monitor:0.1.1</Repository>
+  <Registry>https://github.com/twansolo/sitehowl/pkgs/container/sitehowl-monitor</Registry>
+  <Network>bridge</Network>
+  <Privileged>false</Privileged>
+  <Category>Network:Management</Category>
+  <Project>https://github.com/twansolo/sitehowl</Project>
+  <Support>https://github.com/twansolo/sitehowl/issues</Support>
+  <Overview>Monitor public homepages from one location with 30 days of local history. Starts in demo mode. Access through an SSH tunnel to localhost port 4747 on your server. No login is built in.</Overview>
+  <ExtraParams>--read-only --cap-drop=ALL --security-opt=no-new-privileges --publish=127.0.0.1:4747:4747 --volume=sitehowl_history:/data</ExtraParams>
+  <Config Name="Sample data" Target="DEMO" Default="true|false" Type="Variable" Display="always" Required="true" Mask="false">true</Config>
+  <Config Name="Authorized public hostnames" Target="SITES" Default="" Type="Variable" Display="always" Required="false" Mask="false"></Config>
+  <Config Name="Check interval in seconds" Target="INTERVAL_SECONDS" Default="300" Type="Variable" Display="always" Required="true" Mask="false">300</Config>
+  <Config Name="Pause checks" Target="PAUSED" Default="false|true" Type="Variable" Display="always" Required="true" Mask="false">false</Config>
+</Container>

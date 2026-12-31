@@ -61,13 +61,13 @@ One probe received HTTP 503. That confirms an HTTP responder answered from this 
 
 ## Self-host with Docker
 
-Run **Site Watch** on your own Docker host. Explore 30 days of uptime history, inspect response times and get certificate expiry warnings. Start with an offline demo in a source checkout.
+Run **Site Watch** on your own Docker host. Explore 30 days of uptime history, inspect response times and get certificate expiry warnings. Try the demo without cloning the repository.
 
 ```sh
-DEMO=true docker compose up -d --build --wait
+docker run --rm -p 127.0.0.1:4747:4747 -e DEMO=true ghcr.io/twansolo/sitehowl-monitor:0.1.1
 ```
 
-Open [the local dashboard](http://127.0.0.1:4747/). The sample runs without network probes. [See the dashboard, configure domains and enable alerts](monitor/README.md).
+Open [the local dashboard](http://127.0.0.1:4747/). The sample runs without network probes. [Prebuilt Compose, Portainer and Unraid](monitor/community/README.md) · [Source builds and alerts](monitor/README.md)
 
 ## CLI field guide
 
