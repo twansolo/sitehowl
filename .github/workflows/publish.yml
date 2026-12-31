@@ -16,7 +16,7 @@ jobs:
   package:
     if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
-    timeout-minutes: 8
+    timeout-minutes: 25
     permissions:
       contents: read
       id-token: write
@@ -43,16 +43,38 @@ jobs:
         if: inputs.publish
         run: npm publish sitehowl-*.tgz --ignore-scripts --provenance --access public
       - name: Verify registry install
+        timeout-minutes: 20
         env:
           EXPECTED: ${{ inputs.version }}
         run: |
-          cd "$RUNNER_TEMP"
-          for delay in 0 5 10 20 40 60 60 60 30; do
+          # npm metadata and tarballs can become available at different times.
+          workdir="$(mktemp -d "$RUNNER_TEMP/sitehowl-registry.XXXXXX")"
+          cd "$workdir"
+          delays=(0 15 30 60 90 120 120 120 120)
+          attempt=0
+          installed=false
+          for delay in "${delays[@]}"; do
+            attempt=$((attempt + 1))
             sleep "$delay"
-            if npm install --prefer-online --ignore-scripts --no-audit --no-fund --prefix ./verify "sitehowl@$EXPECTED"; then
+            echo "Registry install attempt $attempt/${#delays[@]} for sitehowl@$EXPECTED"
+            # Retry from a clean prefix and cache; never reuse the locally packed tarball.
+            rm -rf -- ./verify ./npm-cache
+            if timeout --kill-after=5s 30s npm install --registry=https://registry.npmjs.org --cache "$PWD/npm-cache" --prefer-online --fetch-retries=0 --fetch-timeout=20000 --ignore-scripts --no-audit --no-fund --prefix ./verify "sitehowl@$EXPECTED"; then
+              installed=true
               break
+            else
+              rc=$?
+              echo "::warning::Registry install attempt $attempt/${#delays[@]} failed (exit $rc)."
             fi
           done
+          if [ "$installed" != true ]; then
+            echo "::error::Unable to install sitehowl@$EXPECTED from npm after ${#delays[@]} attempts. Check registry availability, then rerun with publish=false and version=$EXPECTED. Do not republish an accepted version."
+            exit 1
+          fi
+          if [ ! -x ./verify/node_modules/.bin/sitehowl ]; then
+            echo "::error::Registry install succeeded but the SiteHowl executable is missing or not executable."
+            exit 1
+          fi
           test "$(./verify/node_modules/.bin/sitehowl --version)" = "$EXPECTED"
           ./verify/node_modules/.bin/sitehowl redirects http://sitehowl.com --json
           ./verify/node_modules/.bin/sitehowl seo https://www.sitehowl.com --json > seo.json || test "$?" = 1
